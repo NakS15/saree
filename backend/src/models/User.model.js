@@ -50,6 +50,10 @@ const userSchema = new mongoose.Schema({
   passwordResetExpire: { type: Date, select: false },
 
   lastLogin: Date,
+  // Loyalty: 1 point = ₹1. Changed only through utils/loyalty.js, which also writes the history.
+  points:       { type: Number, default: 0 },
+  referralCode: { type: String, unique: true, sparse: true },
+  referredBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   // Used only to personalise product suggestions; capped at 20 entries
   recentlyViewed: {
     type: [{ product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, at: Date, _id: false }],

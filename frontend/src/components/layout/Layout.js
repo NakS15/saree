@@ -17,6 +17,11 @@ export default function Layout() {
   const { user } = useSelector((s) => s.auth);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Remember an invite code from a shared link (?ref=CODE) for up to 30 days, until the visitor signs up
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref && /^[A-Za-z0-9]{4,12}$/.test(ref)) localStorage.setItem('referral', JSON.stringify({ code: ref, at: Date.now() }));
+  }, [pathname]);
   // Small delay so the page has set its title before the view is recorded
   useEffect(() => { const t = setTimeout(() => trackPageView(pathname), 500); return () => clearTimeout(t); }, [pathname]);
 

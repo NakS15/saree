@@ -118,6 +118,7 @@ export default function Navbar() {
                         </div>
                         <Link to="/profile" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">My Profile</Link>
                         <Link to="/orders" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">My Orders</Link>
+                        <Link to="/rewards" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Rewards{user.points > 0 ? ` (${user.points})` : ''}</Link>
                         <Link to="/wishlist" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Wishlist</Link>
                         {user.role === 'vendor' && (
                           <Link to="/vendor/dashboard" className="flex items-center px-4 py-2.5 text-sm text-primary-600 hover:bg-primary-50 font-medium">Vendor Dashboard</Link>

@@ -107,6 +107,24 @@ describe('the webhook recovers payments the browser never confirmed', () => {
 });
 
 describe('browser confirmation', () => {
+  it('deducts loyalty points only once the payment is confirmed', async () => {
+    const User = require('../src/models/User.model');
+    const catalog = await createCatalog({ prices: [2000] });
+    const buyer = await createUser();
+    await User.updateOne({ _id: buyer._id }, { points: 300 });
+    const token = await loginAs(buyer);
+    const addressId = await addAddress(buyer);
+    await api().post('/api/v1/cart/add').set(auth(token)).send({ productId: catalog.products[0]._id, quantity: 1 });
+    const start = await api().post('/api/v1/payments/razorpay/create-order').set(auth(token)).send({ shippingAddressId: addressId, usePoints: true });
+    expect(start.body.data.amount).toBe((2000 + 100 - 300) * 100);
+    expect((await User.findById(buyer._id)).points).toBe(300); // nothing taken before paying
+
+    await webhook(captured(start.body.data.orderId, 'pay_pts', start.body.data.amount));
+    const order = await Order.findOne({ 'payment.razorpayPaymentId': 'pay_pts' });
+    expect(order.pointsUsed).toBe(300);
+    expect((await User.findById(buyer._id)).points).toBe(0);
+  });
+
   it('works on its own and refuses other accounts and forged signatures', async () => {
     const { orderId, token } = await startPayment();
     const good = hmac(process.env.RAZORPAY_KEY_SECRET, `${orderId}|pay_4`);

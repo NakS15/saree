@@ -27,6 +27,8 @@ const pendingPaymentSchema = new mongoose.Schema({
     shippingCharge: Number,
     tax:            Number,
     discount:       Number,
+    pointsUsed:     Number,
+    pointsDiscount: Number,
     totalAmount:    Number,
     couponId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon' },
     shippingAddress: mongoose.Schema.Types.Mixed,

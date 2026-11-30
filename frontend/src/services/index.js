@@ -80,3 +80,7 @@ export const uploadService = {
 export const couponService = {
   validate: (code, orderAmount) => api.post('/coupons/validate', { code, orderAmount }),
 };
+
+export const userService = {
+  getRewards: () => api.get('/users/rewards'),
+};

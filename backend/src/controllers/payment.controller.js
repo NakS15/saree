@@ -17,6 +17,7 @@ const sendEmail     = require('../utils/sendEmail');
 const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
 const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
+const loyalty = require('../utils/loyalty');
 
 const cartSubtotal = (items) => items.reduce((sum, i) => sum + lineTotal(i), 0);
 
@@ -60,7 +61,7 @@ const reserveStock = async (items) => {
 };
 
 // ─── Shared order builder ─────────────────────────────────────────────────────
-const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCode }) => {
+const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCode, usePoints }) => {
   const user = await User.findById(userId);
   const cart = await Cart.findOne({ user: userId }).populate('items.product');
   // Prices and stock always come from the live product, never from the cart snapshot.
@@ -97,7 +98,11 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
     }
   }
 
-  const totalAmount = subtotal + shippingCharge + tax - discount;
+  // Points are applied after the coupon, up to a share of the sarees' value
+  const pointsUsed = usePoints === true ? loyalty.redeemable(user.points, subtotal - discount) : 0;
+  const pointsDiscount = pointsUsed;
+
+  const totalAmount = subtotal + shippingCharge + tax - discount - pointsDiscount;
 
   const items = priced.map(({ item, gift }) => ({
     product:  item.product._id,
@@ -110,15 +115,15 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
     ...gift,
   }));
 
-  return { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items };
+  return { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items, pointsUsed, pointsDiscount };
 };
 
 // ─── POST /payments/razorpay/create-order ────────────────────────────────────
 exports.createRazorpayOrder = async (req, res, next) => {
   if (!razorpay) return next(new ErrorResponse('Razorpay is not configured. Use COD for now.', 503));
-  const { shippingAddressId, shippingOption, couponCode } = req.body;
-  const { totalAmount, items, subtotal, shippingCharge, tax, discount, couponDoc, address } =
-    await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode });
+  const { shippingAddressId, shippingOption, couponCode, usePoints } = req.body;
+  const { totalAmount, items, subtotal, shippingCharge, tax, discount, couponDoc, address, pointsUsed, pointsDiscount } =
+    await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode, usePoints });
 
   const rzpOrder = await viaRazorpay(() => razorpay.orders.create({
     amount:   Math.round(totalAmount * 100), // paise
@@ -132,7 +137,7 @@ exports.createRazorpayOrder = async (req, res, next) => {
     user: req.user.id,
     razorpayOrderId: rzpOrder.id,
     amount: rzpOrder.amount,
-    snapshot: { items, subtotal, shippingCharge, tax, discount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject() },
+    snapshot: { items, subtotal, shippingCharge, tax, discount, pointsUsed, pointsDiscount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject() },
   });
 
   res.status(200).json({
@@ -142,7 +147,7 @@ exports.createRazorpayOrder = async (req, res, next) => {
       amount:    rzpOrder.amount,
       currency:  rzpOrder.currency,
       keyId:     process.env.RAZORPAY_KEY_ID,
-      summary:   { subtotal, shippingCharge, tax, discount, totalAmount },
+      summary:   { subtotal, shippingCharge, tax, discount, pointsDiscount, totalAmount },
     },
   });
 };
@@ -194,6 +199,11 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
       throw new ErrorResponse(`${err.message}. Your payment will be refunded automatically.`, 409);
     }
 
+    // The customer has already paid the reduced amount; if their points were spent elsewhere meanwhile, keep the order and flag it
+    const spent = await loyalty.spendPoints(claimed.user, s.pointsUsed || 0);
+    const pointsOk = spent.ok;
+    if (!pointsOk) logger.warn(`Points no longer available for ${razorpayOrderId}; order kept, ${s.pointsUsed} points not deducted`);
+
     const order = await Order.create({
       user:            claimed.user,
       items:           s.items,
@@ -202,7 +212,10 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
       shippingCharge:  s.shippingCharge,
       tax:             s.tax,
       discount:        s.discount,
+      pointsUsed:      pointsOk ? s.pointsUsed || 0 : 0,
+      pointsDiscount:  s.pointsDiscount || 0,
       totalAmount:     s.totalAmount,
+      ...(pointsOk ? {} : { notes: `Points discount of ₹${s.pointsDiscount} given but points were no longer available` }),
       paymentMethod:   'razorpay',
       paymentStatus:   'paid',
       status:          'confirmed',
@@ -224,6 +237,7 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
     claimed.status = 'completed';
     claimed.order  = order._id;
     await claimed.save();
+    await loyalty.linkToOrder(spent.entry, order);
 
     notifyCustomer(order, 'orderConfirmation');
     notifyVendorsOfOrder(order);
@@ -237,9 +251,9 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
 
 // ─── POST /payments/cod ───────────────────────────────────────────────────────
 exports.createCODOrder = async (req, res, next) => {
-  const { shippingAddressId, shippingOption, couponCode } = req.body;
-  const { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items } =
-    await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode });
+  const { shippingAddressId, shippingOption, couponCode, usePoints } = req.body;
+  const { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items, pointsUsed, pointsDiscount } =
+    await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode, usePoints });
 
   // Cash on Delivery has no payment to back it, so new accounts get a cap and one open COD order at a time
   if (!(await Order.exists({ user: user._id, status: 'delivered' })) && totalAmount + COD_FEE > COD_NEW_ACCOUNT_LIMIT)
@@ -248,13 +262,18 @@ exports.createCODOrder = async (req, res, next) => {
     return next(new ErrorResponse('You already have a Cash on Delivery order in progress. Please pay online or wait until it is delivered.', 400));
 
   await reserveStock(items);
+  const spent = await loyalty.spendPoints(user._id, pointsUsed);
+  if (!spent.ok) {
+    for (const it of items) await Product.updateOne({ _id: it.product }, { $inc: { stock: it.quantity, totalSales: -it.quantity } });
+    return next(new ErrorResponse('Your points balance changed. Please review your order and try again.', 409));
+  }
 
   const order = await Order.create({
     user: user._id, items,
     shippingAddress: address.toObject(),
     subtotal,
     shippingCharge:  shippingCharge + COD_FEE, // COD fee
-    tax,   discount,
+    tax,   discount, pointsUsed, pointsDiscount,
     totalAmount:     totalAmount + COD_FEE,
     paymentMethod:   'cod',
     paymentStatus:   'pending',
@@ -263,6 +282,7 @@ exports.createCODOrder = async (req, res, next) => {
   });
 
   await Cart.findOneAndUpdate({ user: user._id }, { items: [], subtotal: 0, couponCode: null, couponDiscount: 0 });
+  await loyalty.linkToOrder(spent.entry, order);
   if (couponDoc) { couponDoc.usedCount++; couponDoc.usedBy.push({ user: user._id }); await couponDoc.save(); }
 
   notifyCustomer(order, 'orderConfirmation');
@@ -337,6 +357,7 @@ exports.approveRefund = async (req, res, next) => {
   order.status = order.paymentStatus === 'refunded' ? 'refunded' : 'returned';
   order.statusHistory.push({ status: order.status, note: 'Return approved', updatedBy: req.user.id });
   await order.save();
+  await loyalty.onReturned(order);
   notifyCustomer(order, 'returnApproved');
 
   res.status(200).json({ success: true, message: 'Return approved' });

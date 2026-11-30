@@ -144,9 +144,11 @@ export default function OrderDetailPage() {
             <div className="flex justify-between text-gray-600"><span>Shipping</span><span>{order.shippingCharge === 0 ? 'FREE' : formatPrice(order.shippingCharge)}</span></div>
             <div className="flex justify-between text-gray-600"><span>Tax</span><span>{formatPrice(order.tax)}</span></div>
             {order.discount > 0 && <div className="flex justify-between text-green-600"><span>Discount</span><span>-{formatPrice(order.discount)}</span></div>}
+            {order.pointsDiscount > 0 && <div className="flex justify-between text-green-600"><span>Points</span><span>-{formatPrice(order.pointsDiscount)}</span></div>}
             <div className="flex justify-between font-bold text-base text-gray-900 border-t border-gray-100 pt-2">
               <span>Total</span><span className="text-primary-600">{formatPrice(order.totalAmount)}</span>
             </div>
+            {order.pointsEarned > 0 && <p className="text-xs text-green-700">You earned {order.pointsEarned} points on this order.</p>}
             <p className="text-xs text-gray-400">Payment: {order.paymentMethod?.toUpperCase()}</p>
           </div>
 

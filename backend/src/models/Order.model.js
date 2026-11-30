@@ -34,6 +34,9 @@ const orderSchema = new mongoose.Schema({
   shippingCharge: { type: Number, default: 0 },
   tax:            { type: Number, default: 0 },
   discount:       { type: Number, default: 0 },
+  pointsUsed:     { type: Number, default: 0 },
+  pointsDiscount: { type: Number, default: 0 },
+  pointsEarned:   { type: Number, default: 0 },
   totalAmount:    { type: Number, required: true },
 
   paymentMethod:  { type: String, enum: ['razorpay', 'cod', 'upi'], required: true },

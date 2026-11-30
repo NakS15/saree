@@ -55,6 +55,7 @@ exports.register = async (req, res, next) => {
   if (existing) return next(new ErrorResponse('Email already registered', 400));
 
   const user  = await User.create({ name, email, password, phone, role: role === 'vendor' ? 'vendor' : 'customer' });
+  await require('../utils/loyalty').applyReferral(user, req.body.ref).catch((e) => logger.error(`Referral failed: ${e.message}`));
   const token = user.createEmailVerificationToken();
   const code  = generateOTP();
   user.emailOTP = hashOTP(code); user.emailOTPExpire = Date.now() + OTP_TTL_MS; user.emailOTPAttempts = 0;

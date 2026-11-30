@@ -18,6 +18,7 @@ const ProductDetail  = lazy(() => import('./pages/ProductDetailPage'));
 const CartPage       = lazy(() => import('./pages/CartPage'));
 const CheckoutPage   = lazy(() => import('./pages/CheckoutPage'));
 const WishlistPage   = lazy(() => import('./pages/WishlistPage'));
+const RewardsPage    = lazy(() => import('./pages/RewardsPage'));
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 const OrdersPage     = lazy(() => import('./pages/OrdersPage'));
 const OrderDetail    = lazy(() => import('./pages/OrderDetailPage'));
@@ -93,6 +94,7 @@ function App() {
           <Route element={<ProtectedRoute roles={['customer', 'vendor', 'admin']} />}>
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="wishlist" element={<WishlistPage />} />
+            <Route path="rewards" element={<RewardsPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:id" element={<OrderDetail />} />
             <Route path="profile" element={<ProfilePage />} />

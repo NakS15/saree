@@ -6,7 +6,7 @@ import { CheckCircleIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import { selectCartItems, selectCartSubtotal, resetCart } from '../features/cart/cartSlice';
-import { paymentService } from '../services';
+import { paymentService, userService } from '../services';
 import { formatPrice, loadRazorpay, unitPrice, imgUrl } from '../utils/helpers';
 import { track, gaItem } from '../utils/analytics';
 import api from '../services/api';
@@ -30,6 +30,15 @@ export default function CheckoutPage() {
   const [payMethod,   setPayMethod]   = useState('razorpay');
   const [processing,  setProcessing]  = useState(false);
   const [addingAddr,  setAddingAddr]  = useState(false);
+  const [rewards,     setRewards]     = useState(null);
+  const [usePoints,   setUsePoints]   = useState(false);
+
+  useEffect(() => { userService.getRewards().then((r) => setRewards(r.data.data)).catch(() => {}); }, []);
+  // Same cap the server applies: a share of the sarees' value after the coupon
+  const maxPointsOff = rewards?.rules?.enabled
+    ? Math.max(0, Math.min(rewards.points, Math.floor(((subtotal - couponDiscount) * rewards.rules.maxRedeemPercent) / 100)))
+    : 0;
+  const pointsOff = usePoints ? maxPointsOff : 0;
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
@@ -59,7 +68,7 @@ export default function CheckoutPage() {
 
   const shippingCharge = shipping === 'express' ? 199 : subtotal >= 999 ? 0 : 99;
   const tax = Math.round(subtotal * 0.05);
-  const total = subtotal + shippingCharge + tax - couponDiscount;
+  const total = subtotal + shippingCharge + tax - couponDiscount - pointsOff;
 
   const addAddress = async (data) => {
     try {
@@ -77,7 +86,7 @@ export default function CheckoutPage() {
 
     try {
       if (payMethod === 'cod') {
-        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode });
+        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints });
         trackPurchase(res.data.data);
         dispatch(resetCart());
         navigate(`/orders/${res.data.data._id}?success=true`);
@@ -89,7 +98,7 @@ export default function CheckoutPage() {
         if (!loaded) { toast.error('Payment gateway failed to load. Try again.'); return; }
 
         const { data: { data: orderData } } = await paymentService.createRazorpayOrder({
-          shippingAddressId: selAddr, shippingOption: shipping, couponCode,
+          shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints,
         });
 
         const options = {
@@ -295,7 +304,17 @@ export default function CheckoutPage() {
               <div className="flex justify-between"><span>Shipping</span><span className={shippingCharge === 0 ? 'text-green-600' : ''}>{shippingCharge === 0 ? 'FREE' : formatPrice(shippingCharge)}</span></div>
               <div className="flex justify-between"><span>Tax (GST 5%)</span><span>{formatPrice(tax)}</span></div>
               {couponDiscount > 0 && <div className="flex justify-between text-green-600"><span>Coupon</span><span>-{formatPrice(couponDiscount)}</span></div>}
+              {pointsOff > 0 && <div className="flex justify-between text-green-600"><span>Points</span><span>-{formatPrice(pointsOff)}</span></div>}
             </div>
+            {rewards?.rules?.enabled && rewards.points > 0 && (
+              <label className="flex items-start gap-2 border border-gray-200 p-3 cursor-pointer">
+                <input type="checkbox" className="mt-0.5" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} />
+                <span>
+                  Use my points: <strong>{formatPrice(maxPointsOff)} off</strong>
+                  <span className="block text-xs text-gray-500">You have {rewards.points} points. Up to {rewards.rules.maxRedeemPercent}% of your sarees can be paid with points.</span>
+                </span>
+              </label>
+            )}
             <div className="border-t pt-3 flex justify-between font-bold text-base text-gray-900">
               <span>Total</span><span className="text-primary-600">{formatPrice(total)}</span>
             </div>

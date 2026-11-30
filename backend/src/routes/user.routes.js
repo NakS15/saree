@@ -58,4 +58,22 @@ router.delete('/addresses/:addrId', protect, async (req, res) => {
   res.status(200).json({ success: true, data: user.addresses });
 });
 
+// GET /users/rewards: points balance, invite link and history
+router.get('/rewards', protect, async (req, res) => {
+  const loyalty = require('../utils/loyalty');
+  const PointsTransaction = require('../models/PointsTransaction.model');
+  const user = await User.findById(req.user.id).select('points referralCode');
+  const code = await loyalty.referralCodeFor(user);
+  const [history, invited, rewarded] = await Promise.all([
+    PointsTransaction.find({ user: user._id }).sort('-createdAt').limit(50).select('points type note createdAt').lean(),
+    User.countDocuments({ referredBy: user._id }),
+    PointsTransaction.countDocuments({ user: user._id, type: 'referral_bonus' }),
+  ]);
+  const site = (process.env.SITE_URL || process.env.CLIENT_URL || '').replace(/\/$/, '');
+  res.status(200).json({
+    success: true,
+    data: { points: user.points || 0, referralCode: code, referralLink: `${site}/register?ref=${code}`, invited, rewarded, history, rules: loyalty.rules() },
+  });
+});
+
 module.exports = router;

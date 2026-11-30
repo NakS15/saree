@@ -38,11 +38,18 @@ export default function RegisterPage() {
 
   const rawRedirect = params.get('redirect') || '/';
   const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
+  const referral = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('referral'));
+      return saved && Date.now() - saved.at < 30 * 24 * 60 * 60 * 1000 ? saved.code : null;
+    } catch { return null; }
+  })();
 
   const onSubmit = async (data) => {
     if (turnstileEnabled && !captcha) { toast.error('Please complete the security check'); return; }
     const { confirm, ...payload } = data;
-    const result = await dispatch(registerUser({ ...payload, turnstileToken: captcha }));
+    const result = await dispatch(registerUser({ ...payload, turnstileToken: captcha, ...(referral && { ref: referral }) }));
+    if (!result.error) localStorage.removeItem('referral');
     if (!result.error) navigate(role === 'vendor' ? '/vendor/kyc' : redirect);
     else { setCaptcha(''); setCaptchaKey((k) => k + 1); }
   };
@@ -58,6 +65,7 @@ export default function RegisterPage() {
           </Link>
           <h1 className="font-serif text-3xl font-medium text-ink">Create your account</h1>
           <p className="text-gray-500 text-sm mt-1">Join a curated community of saree connoisseurs</p>
+          {referral && <p className="mt-3 text-sm text-ink bg-ethnic-silk px-3 py-2">A friend invited you: you’ll get welcome points to use on your first order.</p>}
         </div>
 
         {/* Role selector (seller sign-ups only exist in marketplace mode) */}

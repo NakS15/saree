@@ -6,6 +6,7 @@ const ErrorResponse   = require('../utils/errorResponse');
 const sendEmail       = require('../utils/sendEmail');
 const { notifyCustomer } = require('../utils/notify');
 const shiprocket      = require('../utils/shiprocket');
+const loyalty         = require('../utils/loyalty');
 const { formatPrice } = require('../utils/helpers') || { formatPrice: (n) => `₹${n}` };
 
 // ─── GET /orders/my-orders ────────────────────────────────────────────────────
@@ -51,6 +52,7 @@ exports.cancelOrder = async (req, res, next) => {
     await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });
   }
   await order.save();
+  await loyalty.onCancelled(order);
 
   await sendEmail({ to: req.user.email, template: 'orderCancelled', data: { order } }).catch(() => {});
   res.status(200).json({ success: true, data: order });
@@ -106,7 +108,7 @@ exports.updateOrderStatus = async (req, res, next) => {
   order.statusHistory.push({ status, note, updatedBy: req.user.id });
   await order.save();
 
-  if (status === 'delivered') notifyCustomer(order, 'orderDelivered');
+  if (status === 'delivered') { notifyCustomer(order, 'orderDelivered'); await loyalty.onDelivered(order); }
   if (status === 'shipped') notifyCustomer(order, 'orderShipped');
 
   res.status(200).json({ success: true, data: order });
