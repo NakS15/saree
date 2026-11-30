@@ -2,6 +2,13 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { addonKey, unitPrice } from '../../utils/helpers';
+import { track, gaItem } from '../../utils/analytics';
+
+const trackAdd = (product, quantity, addonPrice = 0) => {
+  if (!product) return;
+  const item = gaItem({ ...product, addonPrice }, quantity);
+  track('add_to_cart', { currency: 'INR', value: item.price * quantity, items: [item] });
+};
 
 // Signed-out shoppers keep their cart in this browser; it is merged into their account when they sign in
 const GUEST_KEY = 'guestCart';
@@ -45,11 +52,13 @@ export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, 
     });
     saveGuest(items);
     toast.success('Added to cart!');
+    trackAdd(product, quantity, addonPrice);
     return guestCart(items);
   }
   try {
     const res = await api.post('/cart/add', { productId, quantity, color, addons });
     toast.success('Added to cart!');
+    trackAdd(product, quantity, addonPrice);
     return res.data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to add to cart');

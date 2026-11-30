@@ -7,6 +7,8 @@ import CartDrawer from '../cart/CartDrawer';
 import SearchOverlay from '../search/SearchOverlay';
 import { fetchMe } from '../../features/auth/authSlice';
 import { syncCartAfterSignIn } from '../../features/cart/cartSlice';
+import { trackPageView } from '../../utils/analytics';
+import CookieConsent from './CookieConsent';
 import { fetchWishlist } from '../../features/wishlist/wishlistSlice';
 
 export default function Layout() {
@@ -15,6 +17,8 @@ export default function Layout() {
   const { user } = useSelector((s) => s.auth);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Small delay so the page has set its title before the view is recorded
+  useEffect(() => { const t = setTimeout(() => trackPageView(pathname), 500); return () => clearTimeout(t); }, [pathname]);
 
   useEffect(() => {
     if (localStorage.getItem('accessToken')) dispatch(fetchMe());
@@ -37,6 +41,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <CookieConsent />
     </div>
   );
 }

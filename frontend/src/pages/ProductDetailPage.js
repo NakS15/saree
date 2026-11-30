@@ -15,6 +15,7 @@ import { openCartDrawer } from '../features/ui/uiSlice';
 import { addRecentlyViewed } from '../features/products/productSlice';
 import { productService } from '../services';
 import useSEO, { SITE_URL } from '../utils/useSEO';
+import { track, gaItem } from '../utils/analytics';
 import { formatPrice, discountPercent } from '../utils/helpers';
 import FinishingOptions, { addonPriceFor } from '../components/product/FinishingOptions';
 
@@ -78,6 +79,7 @@ export default function ProductDetailPage() {
       .then((res) => {
         setProduct(res.data.data);
         setRelated(res.data.related || []);
+        track('view_item', { currency: 'INR', value: res.data.data.price, items: [gaItem(res.data.data)] });
         setAddonCatalog(res.data.addons || null);
         setAddons({});
         dispatch(addRecentlyViewed(res.data.data));

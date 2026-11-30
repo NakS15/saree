@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { selectCartItems, selectCartSubtotal, resetCart } from '../features/cart/cartSlice';
 import { paymentService } from '../services';
 import { formatPrice, loadRazorpay, unitPrice, describeAddons } from '../utils/helpers';
+import { track, gaItem } from '../utils/analytics';
 import api from '../services/api';
 import VerifyPrompt from '../components/auth/VerifyPrompt';
 
@@ -44,6 +45,18 @@ export default function CheckoutPage() {
     if (cartLoaded && items.length === 0) navigate('/cart');
   }, [items, cartLoaded]);
 
+  const [checkoutTracked, setCheckoutTracked] = useState(false);
+  useEffect(() => {
+    if (!cartLoaded || !items.length || checkoutTracked) return;
+    setCheckoutTracked(true);
+    track('begin_checkout', { currency: 'INR', value: subtotal, items: items.map((i) => gaItem(i, i.quantity)) });
+  }, [cartLoaded, items, subtotal, checkoutTracked]);
+
+  const trackPurchase = (order) => track('purchase', {
+    transaction_id: order.orderNumber, currency: 'INR', value: order.totalAmount,
+    shipping: order.shippingCharge, tax: order.tax, items: order.items.map((i) => gaItem(i, i.quantity)),
+  });
+
   const shippingCharge = shipping === 'express' ? 199 : subtotal >= 999 ? 0 : 99;
   const tax = Math.round(subtotal * 0.05);
   const total = subtotal + shippingCharge + tax - couponDiscount;
@@ -65,6 +78,7 @@ export default function CheckoutPage() {
     try {
       if (payMethod === 'cod') {
         const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode });
+        trackPurchase(res.data.data);
         dispatch(resetCart());
         navigate(`/orders/${res.data.data._id}?success=true`);
         return;
@@ -93,6 +107,7 @@ export default function CheckoutPage() {
                 ...response,
                 orderData: { shippingAddressId: selAddr, shippingOption: shipping, couponCode, ...orderData.summary },
               });
+              trackPurchase(res.data.data);
               dispatch(resetCart());
               navigate(`/orders/${res.data.data._id}?success=true`);
             } catch (err) {

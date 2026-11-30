@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import siteConfig from '../../config/siteConfig';
+import { analyticsConfigured, resetConsent } from '../../utils/analytics';
 
 function NewsletterForm() {
   const [email, setEmail]   = useState('');
@@ -125,7 +126,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-ivory/10">
         <div className="page-container py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] uppercase tracking-[0.18em] text-ivory/40">
-          <p>&copy; {new Date().getFullYear()} SareeBazaar</p>
+          <p>&copy; {new Date().getFullYear()} SareeBazaar{analyticsConfigured && <> &middot; <button onClick={resetConsent} className="uppercase tracking-[0.18em] hover:text-ivory">Cookie settings</button></>}</p>
           <p>Secure payments &middot; Pan-India delivery &middot; Considered returns</p>
           <p>Visa &middot; Mastercard &middot; UPI &middot; Razorpay</p>
         </div>
