@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { FunnelIcon, Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline';
@@ -23,6 +23,7 @@ export default function ProductsPage() {
   const [totalPages,setTotalPages]= useState(1);
   const [loading,   setLoading]   = useState(true);
   const [gridView,  setGridView]  = useState(true);
+  const [searchedFor, setSearchedFor] = useState('');
   const [mobileFilter,setMobile] = useState(false);
 
   // Sync URL params into redux filters (cleared when absent, so "All Collections" resets Featured/Trending)
@@ -34,16 +35,21 @@ export default function ProductsPage() {
     }));
   }, [searchParams, dispatch]);
 
+  // Filters change several times while the page loads; only the newest request may update the list
+  const latestRequest = useRef(0);
   const fetchProducts = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     try {
       const params = buildQueryString({ ...filters, limit: 12 });
       const res = await productService.getAll(Object.fromEntries(new URLSearchParams(params)));
+      if (requestId !== latestRequest.current) return;
       setProducts(res.data.data);
       setTotal(res.data.total);
       setTotalPages(res.data.totalPages);
-    } catch { setProducts([]); }
-    finally { setLoading(false); }
+      setSearchedFor(res.data.searchedFor || '');
+    } catch { if (requestId === latestRequest.current) setProducts([]); }
+    finally { if (requestId === latestRequest.current) setLoading(false); }
   }, [filters]);
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
@@ -58,8 +64,9 @@ export default function ProductsPage() {
       {/* Page header */}
       <div className="mb-6">
         <h1 className="section-title">
-          {filters.q ? `Results for "${filters.q}"` : 'All Sarees'}
+          {filters.q ? `Results for "${searchedFor || filters.q}"` : 'All Sarees'}
         </h1>
+        {!loading && searchedFor && <p className="text-gray-500 text-sm mt-1">Showing results for <strong>{searchedFor}</strong>. You searched for “{filters.q}”.</p>}
         {!loading && <p className="text-gray-500 text-sm mt-1">{total} sarees found</p>}
       </div>
 

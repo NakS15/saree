@@ -75,7 +75,8 @@ class APIFeatures {
     str = str.replace(/"(gt|gte|lt|lte|in|nin)":/g, (m, op) => `"$${op}":`);
     const parsed = JSON.parse(str);
 
-    this.filterQuery = parsed;
+    // Included so the result count for a search matches what is listed
+    this.filterQuery = this.queryStr.q ? { ...parsed, $text: { $search: String(this.queryStr.q) } } : parsed;
     this.query = this.query.find(parsed);
     return this;
   }

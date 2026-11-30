@@ -6,6 +6,7 @@ const pick = require('../utils/pick');
 const { cloudinary } = require('../config/cloudinary');
 const { recommendFor, recordView } = require('../utils/recommendations');
 const { GIFT_WRAP_PRICE } = require('../config/giftWrap');
+const { expandSearch } = require('../utils/fuzzySearch');
 const logger = require('../config/logger');
 
 const VENDOR_EDITABLE = [
@@ -15,18 +16,19 @@ const VENDOR_EDITABLE = [
 
 // ─── GET /products ────────────────────────────────────────────────────────────
 exports.getProducts = async (req, res) => {
+  const search = req.query.q ? await expandSearch(req.query.q) : null;
   const features = new APIFeatures(
     Product.find({ status: 'active' })
       .populate('vendor',   'businessName slug logo rating')
       .populate('category', 'name slug'),
-    req.query
+    search ? { ...req.query, q: search.text } : req.query
   ).filter().sort().paginate();
 
   const products    = await features.query;
   const total       = await Product.countDocuments({ ...features.filterQuery, status: 'active' });
   const totalPages  = Math.ceil(total / (req.query.limit || 12));
 
-  res.status(200).json({ success: true, total, totalPages, data: products });
+  res.status(200).json({ success: true, total, totalPages, data: products, ...(search?.corrected && { searchedFor: search.corrected }) });
 };
 
 // ─── GET /products/:slug ──────────────────────────────────────────────────────
@@ -77,13 +79,14 @@ exports.getTrending = async (req, res) => {
 exports.searchAutocomplete = async (req, res) => {
   const { q } = req.query;
   if (!q || q.length < 2) return res.status(200).json({ success: true, data: [] });
+  const search = await expandSearch(String(q));
 
   const products = await Product.find(
-    { $text: { $search: q }, status: 'active' },
+    { $text: { $search: search.text }, status: 'active' },
     { score: { $meta: 'textScore' }, name: 1, slug: 1, price: 1, images: 1 }
   ).sort({ score: { $meta: 'textScore' } }).limit(8);
 
-  res.status(200).json({ success: true, data: products });
+  res.status(200).json({ success: true, data: products, ...(search.corrected && { searchedFor: search.corrected }) });
 };
 
 // ─── GET /products/vendor/my-products ────────────────────────────────────────
