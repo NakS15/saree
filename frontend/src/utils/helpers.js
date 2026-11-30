@@ -6,6 +6,24 @@ export const formatPrice = (amount) =>
 export const unitPrice = (item) => (item.price || 0) + (item.giftWrap ? item.giftWrapPrice || 0 : 0);
 export const giftKey = (i) => (i?.giftWrap ? `gift:${i.giftMessage || ''}` : '');
 
+// ─── Image sizing ───
+// Asks the image host for a copy no wider than `width` in WebP/AVIF, so lists and thumbnails don't download full photos
+export const imgUrl = (url, width) => {
+  if (!url || !width) return url;
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !/\/upload\/[^/]*(w_|f_auto)/.test(url)) {
+    return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`);
+  }
+  if (url.includes('images.unsplash.com')) {
+    const u = new URL(url);
+    u.searchParams.set('w', width); u.searchParams.set('auto', 'format'); u.searchParams.set('q', '75');
+    return u.toString();
+  }
+  return url;
+};
+
+// srcSet for 1x/2x screens
+export const imgSrcSet = (url, width) => (url ? `${imgUrl(url, width)} 1x, ${imgUrl(url, width * 2)} 2x` : undefined);
+
 export const discountPercent = (price, compareAtPrice) => {
   if (!compareAtPrice || compareAtPrice <= price) return 0;
   return Math.round(((compareAtPrice - price) / compareAtPrice) * 100);

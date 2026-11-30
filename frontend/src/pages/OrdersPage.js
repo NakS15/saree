@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircleIcon, TruckIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 import { orderService } from '../services';
-import { formatDate, formatPrice, orderStatusConfig } from '../utils/helpers';
+import { formatDate, formatPrice, orderStatusConfig, imgUrl } from '../utils/helpers';
 import { OrderCardSkeleton } from '../components/ui/Skeletons';
 
 export default function OrdersPage() {
@@ -83,7 +83,7 @@ export default function OrdersPage() {
                 <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 mb-4">
                   {order.items.slice(0, 4).map((item, i) => (
                     <div key={i} className="shrink-0">
-                      <img src={item.image || item.product?.images?.[0]?.url || '/placeholder-saree.jpg'} alt={item.name}
+                      <img src={imgUrl(item.image || item.product?.images?.[0]?.url, 160) || '/placeholder-saree.jpg'} loading="lazy" decoding="async" alt={item.name}
                         className="w-16 h-16 object-cover rounded-lg bg-gray-100" />
                     </div>
                   ))}

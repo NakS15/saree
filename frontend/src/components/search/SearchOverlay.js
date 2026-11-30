@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { closeSearchOverlay } from '../../features/ui/uiSlice';
 import { productService } from '../../services';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { formatPrice } from '../../utils/helpers';
+import { formatPrice, imgUrl } from '../../utils/helpers';
 
 export default function SearchOverlay() {
   const dispatch   = useDispatch();
@@ -109,7 +109,7 @@ export default function SearchOverlay() {
                         {results.products.map((product) => (
                           <button key={product._id} onClick={() => { dispatch(closeSearchOverlay()); navigate(`/products/${product.slug}`); }}
                             className="flex items-center gap-4 w-full p-3 rounded-xl hover:bg-gray-50 text-left transition-colors">
-                            <LazyLoadImage src={product.images?.[0]?.url} alt={product.name}
+                            <LazyLoadImage src={imgUrl(product.images?.[0]?.url, 160)} alt={product.name}
                               className="w-14 h-14 object-cover rounded-lg bg-gray-100" />
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-gray-800 truncate">{product.name}</p>

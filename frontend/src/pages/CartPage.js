@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { MinusIcon, PlusIcon, TrashIcon, TagIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { removeFromCart, updateCartItem, applyCoupon, selectCartItems, selectCartSubtotal } from '../features/cart/cartSlice';
-import { formatPrice, unitPrice } from '../utils/helpers';
+import { formatPrice, unitPrice, imgUrl } from '../utils/helpers';
 import RecommendedProducts from '../components/product/RecommendedProducts';
 
 export default function CartPage() {
@@ -50,7 +50,7 @@ export default function CartPage() {
               <motion.div key={item._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -30 }}
                 className="card p-4 flex gap-4">
                 <Link to={`/products/${item.product?.slug}`}>
-                  <img src={item.product?.images?.[0]?.url || '/placeholder-saree.jpg'} alt={item.name}
+                  <img src={imgUrl(item.product?.images?.[0]?.url, 240) || '/placeholder-saree.jpg'} loading="lazy" decoding="async" alt={item.name}
                     className="w-24 h-28 object-cover rounded-xl bg-gray-100 shrink-0" />
                 </Link>
                 <div className="flex-1 min-w-0">

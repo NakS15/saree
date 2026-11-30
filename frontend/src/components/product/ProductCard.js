@@ -8,7 +8,7 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import { addToCart } from '../../features/cart/cartSlice';
 import { toggleWishlist, selectWishlistIds } from '../../features/wishlist/wishlistSlice';
 import { openCartDrawer } from '../../features/ui/uiSlice';
-import { formatPrice } from '../../utils/helpers';
+import { formatPrice, imgUrl, imgSrcSet } from '../../utils/helpers';
 import { toast } from 'react-toastify';
 import siteConfig from '../../config/siteConfig';
 
@@ -42,7 +42,8 @@ export default function ProductCard({ product, className = '' }) {
         {/* Image */}
         <div className="relative overflow-hidden aspect-[3/4] bg-ethnic-silk">
           <LazyLoadImage
-            src={primaryImage?.url || '/placeholder-saree.jpg'}
+            src={imgUrl(primaryImage?.url, 480) || '/placeholder-saree.jpg'}
+            srcSet={imgSrcSet(primaryImage?.url, 480)}
             alt={product.name}
             effect="blur"
             className="w-full h-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
@@ -50,7 +51,8 @@ export default function ProductCard({ product, className = '' }) {
           />
           {secondaryImage && (
             <LazyLoadImage
-              src={secondaryImage.url}
+              src={imgUrl(secondaryImage.url, 480)}
+              srcSet={imgSrcSet(secondaryImage.url, 480)}
               alt={product.name}
               effect="blur"
               className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-700"

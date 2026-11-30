@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import { selectCartItems, selectCartSubtotal, resetCart } from '../features/cart/cartSlice';
 import { paymentService } from '../services';
-import { formatPrice, loadRazorpay, unitPrice } from '../utils/helpers';
+import { formatPrice, loadRazorpay, unitPrice, imgUrl } from '../utils/helpers';
 import { track, gaItem } from '../utils/analytics';
 import api from '../services/api';
 import VerifyPrompt from '../components/auth/VerifyPrompt';
@@ -266,7 +266,7 @@ export default function CheckoutPage() {
               <div className="space-y-3 mb-6">
                 {items.map((item) => (
                   <div key={item._id} className="flex gap-3 items-center">
-                    <img src={item.product?.images?.[0]?.url} alt={item.name} className="w-16 h-16 object-cover rounded-lg bg-gray-100" />
+                    <img src={imgUrl(item.product?.images?.[0]?.url, 128)} loading="lazy" decoding="async" alt={item.name} className="w-16 h-16 object-cover rounded-lg bg-gray-100" />
                     <div className="flex-1">
                       <p className="font-medium text-gray-800 text-sm">{item.product?.name || item.name}</p>
                       <p className="text-xs text-gray-500">Qty: {item.quantity}</p>

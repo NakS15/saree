@@ -4,7 +4,7 @@ import { TruckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { orderService, paymentService } from '../services';
 import { toast } from 'react-toastify';
 import siteConfig from '../config/siteConfig';
-import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig, unitPrice } from '../utils/helpers';
+import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig, unitPrice, imgUrl } from '../utils/helpers';
 
 const STATUS_STEPS = ['placed','confirmed','processing','shipped','out_for_delivery','delivered'];
 
@@ -101,7 +101,7 @@ export default function OrderDetailPage() {
             <div className="space-y-4">
               {order.items.map((item, i) => (
                 <div key={i} className="flex gap-4">
-                  <img src={item.image || item.product?.images?.[0]?.url || '/placeholder-saree.jpg'}
+                  <img src={imgUrl(item.image || item.product?.images?.[0]?.url, 200) || '/placeholder-saree.jpg'} loading="lazy" decoding="async"
                     alt={item.name} className="w-20 h-24 object-cover rounded-xl bg-gray-100 shrink-0" />
                   <div className="flex-1">
                     <p className="font-medium text-gray-800">{item.name}</p>

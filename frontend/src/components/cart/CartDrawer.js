@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { closeCartDrawer } from '../../features/ui/uiSlice';
 import { removeFromCart, updateCartItem, selectCartItems, selectCartSubtotal } from '../../features/cart/cartSlice';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { formatPrice, unitPrice } from '../../utils/helpers';
+import { formatPrice, unitPrice, imgUrl } from '../../utils/helpers';
 
 export default function CartDrawer() {
   const dispatch  = useDispatch();
@@ -73,7 +73,7 @@ export default function CartDrawer() {
                         className="flex gap-4 bg-gray-50 rounded-xl p-3">
                         <Link to={`/products/${item.product?.slug}`} onClick={() => dispatch(closeCartDrawer())}>
                           <LazyLoadImage
-                            src={item.product?.images?.[0]?.url || '/placeholder-saree.jpg'}
+                            src={imgUrl(item.product?.images?.[0]?.url, 160) || '/placeholder-saree.jpg'}
                             alt={item.product?.name || item.name}
                             className="w-20 h-24 object-cover rounded-lg bg-gray-200 shrink-0"
                           />

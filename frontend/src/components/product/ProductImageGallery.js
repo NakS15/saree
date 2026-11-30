@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, MagnifyingGlassPlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
+import { imgUrl } from '../../utils/helpers';
 
 export default function ProductImageGallery({ images = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -44,7 +45,7 @@ export default function ProductImageGallery({ images = [] }) {
             onClick={() => setActiveIndex(i)}
             className={`aspect-square overflow-hidden border transition-all duration-200 ${i === activeIndex ? 'border-ink' : 'border-transparent opacity-60 hover:opacity-100'}`}
           >
-            <img src={img.url} alt={img.alt || `Image ${i+1}`} className="w-full h-full object-cover" />
+            <img src={imgUrl(img.url, 120)} alt={img.alt || `Image ${i+1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </button>
         ))}
       </div>
@@ -61,7 +62,11 @@ export default function ProductImageGallery({ images = [] }) {
           {images.map((img, i) => (
             <img
               key={i}
-              src={img.url}
+              src={imgUrl(img.url, 900)}
+              srcSet={`${imgUrl(img.url, 600)} 600w, ${imgUrl(img.url, 900)} 900w, ${imgUrl(img.url, 1200)} 1200w`}
+              sizes="(min-width: 768px) 45vw, 100vw"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
               alt={i === activeIndex ? (img.alt || 'Saree') : ''}
               className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 ease-out ${i === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'} ${isZoomed && i === activeIndex ? 'scale-150' : 'scale-100'}`}
               style={isZoomed && i === activeIndex ? { transformOrigin: `${zoomPos.x}% ${zoomPos.y}%` } : {}}
@@ -101,7 +106,7 @@ export default function ProductImageGallery({ images = [] }) {
           {images.map((img, i) => (
             <button key={i} onClick={() => setActiveIndex(i)}
               className={`shrink-0 w-16 h-16 overflow-hidden border transition-all ${i === activeIndex ? 'border-ink' : 'border-transparent opacity-60'}`}>
-              <img src={img.url} alt="" className="w-full h-full object-cover" />
+              <img src={imgUrl(img.url, 120)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -117,7 +122,7 @@ export default function ProductImageGallery({ images = [] }) {
           >
             <motion.img
               initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
-              src={images[activeIndex]?.url} alt="Saree"
+              src={imgUrl(images[activeIndex]?.url, 1600)} alt="Saree"
               className="max-h-[90vh] max-w-full object-contain"
               onClick={(e) => e.stopPropagation()}
             />

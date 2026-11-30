@@ -527,6 +527,8 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Create your real admin (see "Operations cheat sheet" below). *(built: `npm run create-admin`)*
 - [ ] Sign in as that admin on the live site; check Orders, Users, Categories and Vendors load.
 - [ ] Remove the demo accounts, demo vendor and sample products. *(built: `npm run remove-demo`)*
+- [ ] **Create the designer's account** (single-brand mode, see cheat sheet). She signs in and adds pieces from the seller dashboard; they go live immediately. *(built: `npm run create-designer`)*
+- [ ] Put the designer's name and story in `siteConfig.designerName` and the About page (`frontend/src/pages/InfoPages.js`), and consider renaming the brand from "SareeBazaar" (`siteConfig.brand`, `frontend/public/index.html`).
 - [ ] Rotate the MongoDB Atlas database password and update `MONGO_URI` in Render. Do this any time the password has been pasted anywhere.
 - [ ] Delete any local files holding passwords (`~/render-backend-env.txt`, `~/atlas-seed-output.txt`).
 - [ ] Create a MongoDB user with only `readWrite` on the `sareebazaar` database instead of `atlasAdmin`.
@@ -550,7 +552,7 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Check every page, including the info pages and the seller form, on a phone.
 
 ### E. Money and operations
-- [ ] **Vendor payouts are not built.** Decide how sellers get paid (Razorpay Route or manual transfers) before onboarding real sellers. Commission is 10% (`siteConfig.commissionPercent`, `PLATFORM_COMMISSION_PERCENT`).
+- [ ] **Vendor payouts are not built.** Only needed when the marketplace is switched on (`MARKETPLACE=true`). Decide how sellers get paid (Razorpay Route or manual transfers) before onboarding other sellers. Commission is 10% (`siteConfig.commissionPercent`, `PLATFORM_COMMISSION_PERCENT`).
 - [ ] Upgrade Render to a paid backend instance (the free one sleeps for ~1 minute when idle).
 - [ ] Upgrade Atlas to a paid cluster with automated backups (the free M0 cluster pauses after ~60 days of inactivity, which already caused one outage).
 - [ ] Add an uptime monitor (e.g. UptimeRobot) pointing at `<backend>/health`, and error tracking (e.g. Sentry) on frontend and backend.
@@ -602,6 +604,17 @@ ADMIN_EMAIL='you@yourdomain.com' ADMIN_PASSWORD="$PW" MONGO_URI='<your Atlas con
 unset PW
 ```
 
+**Create the designer's seller account** (single-brand mode; use a different email from the admin):
+
+```bash
+cd backend
+read -s "PW?Designer password: " && echo
+DESIGNER_EMAIL='designer@yourdomain.com' DESIGNER_PASSWORD="$PW" DESIGNER_NAME='Her Name' BRAND_NAME='Label Name' MONGO_URI='<your Atlas connection string>' npm run create-designer
+unset PW
+```
+
+**Single brand vs marketplace:** by default the site is one designer's label: no seller sign-ups, no seller names or storefronts, no KYC, and her products publish without admin approval. To open it to other sellers later, set `MARKETPLACE=true` on the backend and `REACT_APP_MARKETPLACE=true` on the frontend (rebuild), then build vendor payouts first.
+
 **Remove demo accounts, the demo vendor and its products:**
 
 ```bash
@@ -631,6 +644,7 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `COD_NEW_ACCOUNT_LIMIT` | Optional, default 5000 |
 | `SITE_URL` | Optional. Public storefront address used in sitemaps, feeds and emails once you have your own domain (defaults to `CLIENT_URL`) |
 | `GIFT_WRAP_PRICE` | Optional gift wrap price per saree (default 50) |
+| `MARKETPLACE` | Leave unset for a single designer's label. `true` reopens seller sign-ups and product approval (frontend needs `REACT_APP_MARKETPLACE=true` too) |
 | `DISABLE_JOBS` | Optional. `true` stops the reminder email job on this instance |
 | `TURNSTILE_SECRET_KEY` | Optional. Enables the Cloudflare Turnstile bot check on login/register/forgot-password |
 
@@ -673,6 +687,7 @@ Current state
 - Frontend: frontend/ (CRA). Design is an "upscale modern heritage" look: ivory/ink/oxblood/brass palette, Cormorant Garamond + Jost fonts, square corners (see frontend/tailwind.config.js and src/index.css).
 - Backend: backend/src (controllers, routes, models, middleware, utils, config).
 - Business details and policy numbers live in frontend/src/config/siteConfig.js.
+- The site currently runs as a single designer's label (her limited drops). Multi-seller marketplace code is kept but switched off: `MARKETPLACE` (backend) and `REACT_APP_MARKETPLACE` (frontend) must both be "true" to reopen seller sign-ups, seller names/storefronts, KYC and product approval.
 - Info pages are in frontend/src/pages/InfoPages.js; seller screens in frontend/src/pages/vendor; admin screens in frontend/src/pages/admin.
 - Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed / export-subscribers; payment recovery (PendingPayment record plus signed Razorpay webhook creates the order if the browser never confirms, idempotent, auto-refund if stock ran out); order, shipping and seller emails (backend/src/utils/notify.js); private KYC documents (stored in the database, owner/admin only, magic-byte checked); privacy-trimmed public seller storefront; newsletter sign-up with signed unsubscribe links; optional Cloudflare Turnstile on auth forms; automated backend tests (Jest + supertest in backend/tests) and a GitHub Actions workflow; personalised "Picked for you" suggestions (backend/src/utils/recommendations.js); guest cart merged at sign-in; per-page SEO + product structured data (frontend/src/utils/useSEO.js), sitemap, Google Merchant feed and share-preview links (backend/src/routes/seo.routes.js); reminder emails job (backend/src/jobs/reminders.js) with signed opt-out; gift wrap per saree with note (backend/src/config/giftWrap.js); GA4 + Meta Pixel behind a cookie consent banner (frontend/src/utils/analytics.js).
 - Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; GST invoices not built; WhatsApp notifications not built; no loyalty/referral programme; finishing services (fall & pico, blouse stitching) were deliberately left out, as fittings are better handled by customers' own tailors (gift wrap is offered); Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no admin 2FA; no frontend unit tests (a Playwright walkthrough was run manually, not committed).
