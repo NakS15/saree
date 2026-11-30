@@ -3,20 +3,25 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
+import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
 
 export default function ForgotPasswordPage() {
   const [email,   setEmail]   = useState('');
   const [loading, setLoading] = useState(false);
   const [sent,    setSent]    = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (turnstileEnabled && !captcha) { toast.error('Please complete the security check'); return; }
     setLoading(true);
     try {
-      await api.post('/auth/forgot-password', { email });
+      await api.post('/auth/forgot-password', { email, turnstileToken: captcha });
       setSent(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send reset email');
+      setCaptcha(''); setCaptchaKey((k) => k + 1);
     } finally { setLoading(false); }
   };
 
@@ -44,6 +49,7 @@ export default function ForgotPasswordPage() {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com" className="input-field" required />
             </div>
+            <TurnstileWidget key={captchaKey} onToken={setCaptcha} />
             <button type="submit" disabled={loading} className="btn-primary w-full py-3.5">
               {loading ? 'Sending...' : 'Send Reset Link'}
             </button>

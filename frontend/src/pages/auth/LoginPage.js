@@ -8,6 +8,8 @@ import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 import { login, sendPhoneOTP, verifyOTP } from '../../features/auth/authSlice';
 import api from '../../services/api';
+import { toast } from 'react-toastify';
+import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
 
 const schema = z.object({
   email:    z.string().email('Valid email required'),
@@ -26,23 +28,33 @@ export default function LoginPage() {
   const [otp,     setOtp]       = useState('');
   const [otpSent, setOtpSent]   = useState(false);
   const [otpLoad, setOtpLoad]   = useState(false);
+  const [captcha, setCaptcha]   = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const redirect = params.get('redirect') || '/';
 
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema) });
 
+  // Bot-check tokens are single use, so each attempt gets a fresh widget
+  const needCaptcha = () => {
+    if (turnstileEnabled && !captcha) { toast.error('Please complete the security check'); return true; }
+    return false;
+  };
+  const refreshCaptcha = () => { setCaptcha(''); setCaptchaKey((k) => k + 1); };
+
   const onEmailLogin = async (data) => {
-    const result = await dispatch(login(data));
-    if (!result.error) navigate(redirect);
+    if (needCaptcha()) return;
+    const result = await dispatch(login({ ...data, turnstileToken: captcha }));
+    if (!result.error) navigate(redirect); else refreshCaptcha();
   };
 
   const handleSendOTP = async () => {
-    if (phone.length !== 10) return;
+    if (phone.length !== 10 || needCaptcha()) return;
     setOtpLoad(true);
     try {
-      await api.post('/auth/send-otp', { phone });
+      await api.post('/auth/send-otp', { phone, turnstileToken: captcha });
       setOtpSent(true);
-    } catch { } finally { setOtpLoad(false); }
+    } catch { } finally { setOtpLoad(false); refreshCaptcha(); }
   };
 
   const handleVerifyOTP = async () => {
@@ -76,6 +88,8 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
+
+        <div className="mb-4"><TurnstileWidget key={captchaKey} onToken={setCaptcha} /></div>
 
         {mode === 'email' ? (
           <form onSubmit={handleSubmit(onEmailLogin)} className="space-y-4">

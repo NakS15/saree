@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 import { register as registerUser } from '../../features/auth/authSlice';
+import { toast } from 'react-toastify';
+import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
 
 const schema = z.object({
   name:     z.string().min(2, 'Name must be at least 2 characters'),
@@ -23,6 +25,8 @@ export default function RegisterPage() {
   const [params]   = useSearchParams();
   const { loading } = useSelector((s) => s.auth);
   const [showPwd, setShowPwd] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -32,9 +36,11 @@ export default function RegisterPage() {
   const role = watch('role');
 
   const onSubmit = async (data) => {
+    if (turnstileEnabled && !captcha) { toast.error('Please complete the security check'); return; }
     const { confirm, ...payload } = data;
-    const result = await dispatch(registerUser(payload));
+    const result = await dispatch(registerUser({ ...payload, turnstileToken: captcha }));
     if (!result.error) navigate(role === 'vendor' ? '/vendor/kyc' : '/');
+    else { setCaptcha(''); setCaptchaKey((k) => k + 1); }
   };
 
   return (
@@ -107,6 +113,8 @@ export default function RegisterPage() {
             <Link to="/terms" className="text-primary-600 hover:underline">Terms</Link> and{' '}
             <Link to="/privacy" className="text-primary-600 hover:underline">Privacy Policy</Link>
           </p>
+
+          <TurnstileWidget key={captchaKey} onToken={setCaptcha} />
 
           <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 text-base">
             {loading ? 'Creating account...' : 'Create Account'}

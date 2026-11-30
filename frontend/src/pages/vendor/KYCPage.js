@@ -46,7 +46,7 @@ export default function KYCPage() {
     setUploading(key);
     try {
       const res = await uploadService.uploadKYCDoc(data);
-      setForm((f) => ({ ...f, [key]: res.data.data.url }));
+      setForm((f) => ({ ...f, [key]: res.data.data.id }));
     } catch (err) { toast.error(err.response?.data?.message || 'Upload failed'); }
     finally { setUploading(''); e.target.value = ''; }
   };

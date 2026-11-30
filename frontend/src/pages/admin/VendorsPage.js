@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
+import api from '../../services/api';
 import { adminService } from '../../services';
 import { formatDate } from '../../utils/helpers';
+
+// KYC documents are private: fetch with the admin's token and open the file in a new tab
+const openDocument = async (ref) => {
+  if (/^https?:/.test(ref)) { window.open(ref, '_blank', 'noopener'); return; }
+  try {
+    const res = await api.get(`/upload/kyc-document/${ref}`, { responseType: 'blob' });
+    window.open(URL.createObjectURL(res.data), '_blank', 'noopener');
+  } catch { toast.error('Could not open the document'); }
+};
 
 export default function AdminVendorsPage() {
   const [vendors,  setVendors]  = useState([]);
@@ -81,7 +91,14 @@ export default function AdminVendorsPage() {
                   </td>
                   <td className="px-4 py-3 text-gray-500 text-xs">{formatDate(v.user?.createdAt)}</td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
+                      {v.kyc?.panDocument && (
+                        <button onClick={() => openDocument(v.kyc.panDocument)} className="text-xs underline text-gray-600 hover:text-ink px-1">PAN</button>
+                      )}
+                      {v.kyc?.gstDocument && (
+                        <button onClick={() => openDocument(v.kyc.gstDocument)} className="text-xs underline text-gray-600 hover:text-ink px-1">GST</button>
+                      )}
+                      {v.kyc?.panNumber && <span className="text-xs text-gray-500 px-1">{v.kyc.panNumber}</span>}
                       {v.status === 'pending' && (
                         <>
                           <button onClick={() => review(v._id, 'approve')} className="text-xs bg-green-100 text-green-700 hover:bg-green-200 px-3 py-1.5 rounded-lg font-medium transition-colors">Approve</button>

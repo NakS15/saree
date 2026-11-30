@@ -4,6 +4,7 @@ const Product    = require('../models/Product.model');
 const Vendor     = require('../models/Vendor.model');
 const ErrorResponse   = require('../utils/errorResponse');
 const sendEmail       = require('../utils/sendEmail');
+const { notifyCustomer } = require('../utils/notify');
 const shiprocket      = require('../utils/shiprocket');
 const { formatPrice } = require('../utils/helpers') || { formatPrice: (n) => `₹${n}` };
 
@@ -105,6 +106,9 @@ exports.updateOrderStatus = async (req, res, next) => {
   order.statusHistory.push({ status, note, updatedBy: req.user.id });
   await order.save();
 
+  if (status === 'delivered') notifyCustomer(order, 'orderDelivered');
+  if (status === 'shipped') notifyCustomer(order, 'orderShipped');
+
   res.status(200).json({ success: true, data: order });
 };
 
@@ -126,6 +130,7 @@ exports.createShipment = async (req, res, next) => {
     order.status = 'shipped';
     order.statusHistory.push({ status: 'shipped', note: `AWB: ${result.awb_code}` });
     await order.save();
+    notifyCustomer(order, 'orderShipped');
     res.status(200).json({ success: true, data: order });
   } catch (err) {
     return next(new ErrorResponse(`Shiprocket error: ${err.message}`, 500));

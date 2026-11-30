@@ -12,6 +12,12 @@ const transporter = nodemailer.createTransport({
 });
 
 // ─── Email templates ──────────────────────────────────────────────────────────
+const simple = (heading, body) => `
+  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e7e1d8">
+    <div style="background:#161311;padding:24px;text-align:center"><span style="color:#faf7f2;font-size:20px;letter-spacing:6px">SAREEBAZAAR</span></div>
+    <div style="padding:28px;color:#403b34;line-height:1.6"><h2 style="margin-top:0">${heading}</h2>${body}</div>
+  </div>`;
+
 const templates = {
   emailVerification: ({ name, verifyUrl, code }) => ({
     subject: '✅ Verify Your SareeBazaar Account',
@@ -72,6 +78,36 @@ const templates = {
   orderCancelled: ({ order }) => ({
     subject: `❌ Order Cancelled — #${order.orderNumber}`,
     html: `<p>Your order #${order.orderNumber} has been cancelled. A refund will be processed in 5–7 business days if applicable.</p>`,
+  }),
+
+  vendorNewOrder: ({ vendor, order, items }) => ({
+    subject: `New order #${order.orderNumber} on SareeBazaar`,
+    html: simple(`Hello ${vendor.businessName}`, `
+      <p>You have a new order <strong>#${order.orderNumber}</strong>.</p>
+      <ul>${items.map((i) => `<li>${i.name} &times; ${i.quantity}</li>`).join('')}</ul>
+      <p>Please sign in to your seller dashboard to process and ship it promptly.</p>`),
+  }),
+
+  orderShipped: ({ order, user }) => ({
+    subject: `Your order #${order.orderNumber} has shipped`,
+    html: simple(`Hello ${user.name}`, `
+      <p>Your order <strong>#${order.orderNumber}</strong> is on its way.</p>
+      ${order.shipping?.trackingNumber ? `<p>Tracking number: <strong>${order.shipping.trackingNumber}</strong></p>` : ''}
+      ${order.shipping?.trackingUrl ? `<p><a href="${order.shipping.trackingUrl}">Track your package</a></p>` : ''}`),
+  }),
+
+  orderDelivered: ({ order, user }) => ({
+    subject: `Your order #${order.orderNumber} has been delivered`,
+    html: simple(`Hello ${user.name}`, `
+      <p>Your order <strong>#${order.orderNumber}</strong> has been delivered. We hope you love it.</p>
+      <p>If something is not right, you can request a return from the order page within 7 days of delivery.</p>`),
+  }),
+
+  returnApproved: ({ order, user }) => ({
+    subject: `Your return for order #${order.orderNumber} is approved`,
+    html: simple(`Hello ${user.name}`, `
+      <p>We have approved the return for order <strong>#${order.orderNumber}</strong>.</p>
+      <p>${order.paymentStatus === 'refunded' ? 'Your payment is being refunded to the original payment method; banks usually take 5-7 business days.' : 'We will contact you to arrange your refund.'}</p>`),
   }),
 
   vendorReview: ({ vendor, action, reason }) => ({

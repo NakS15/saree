@@ -536,6 +536,11 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] **Shiprocket**: add live `SHIPROCKET_*` credentials and ship one real test order from the seller orders screen.
 - [ ] **Cloudinary**: confirm photo upload works from the seller product form (not yet tested against live keys).
 - [ ] Optional: paid SMS OTP (MSG91 or similar; India needs DLT registration) if you want phone verification.
+- [ ] **Razorpay webhook (needed for payment recovery)**: in the Razorpay dashboard add `https://<backend>/api/v1/payments/webhook/razorpay`, subscribe to `payment.captured` and `order.paid`, and use the same secret as `RAZORPAY_WEBHOOK_SECRET`. Without it, a customer who pays and then closes the tab will not get an order. *(built: the order is created from the webhook, and the payment is auto-refunded if the item sold out meanwhile)*
+- [ ] **Bot protection (optional)**: create a free Cloudflare Turnstile widget, then set `REACT_APP_TURNSTILE_SITE_KEY` (frontend, rebuild) and `TURNSTILE_SECRET_KEY` (backend). Login, register and forgot-password check it automatically when both are set. *(built)*
+- [ ] Set your real social links in `siteConfig.social` (`frontend/src/config/siteConfig.js`); icons without a URL stay hidden in the footer. *(built)*
+- [ ] Newsletter sign-ups are stored in the database. Export them with `npm run export-subscribers` (in `backend/`) for your mailing tool, and make sure every campaign includes an unsubscribe link (the app serves `/api/v1/newsletter/unsubscribe?email=...&token=...`; the token is an HMAC, so generate it with the app's helper). *(built)*
+- [ ] If sellers uploaded KYC documents before this version, ask them to upload again: documents are now stored privately in the database and only the seller and admins can open them (Admin > Vendors). *(built)*
 
 ### D. Test like real users (on a phone and a desktop)
 - [ ] Customer: register, verify email, browse, search, filter, add to cart, apply coupon, pay online, pay by COD, track, request a return.
@@ -549,6 +554,13 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Upgrade Atlas to a paid cluster with automated backups (the free M0 cluster pauses after ~60 days of inactivity, which already caused one outage).
 - [ ] Add an uptime monitor (e.g. UptimeRobot) pointing at `<backend>/health`, and error tracking (e.g. Sentry) on frontend and backend.
 - [ ] Decide the Cash on Delivery limit for first orders (`COD_NEW_ACCOUNT_LIMIT`, default ₹5,000).
+- [ ] **GST and seller compliance (CA / lawyer)**: GST TCS and income-tax TDS on marketplace sales, a signed seller agreement (commission, returns liability, KYC consent), and GST invoices.
+- [ ] **Returns logistics**: decide who arranges reverse pickup, who inspects returned items, and when refunds are released. The app only records the request and the admin approval.
+- [ ] **High-value orders and fraud**: set a policy for expensive sarees (insurance, signature on delivery, address checks, manual review above some amount).
+- [ ] **Staging**: create a second Render service and Atlas database for testing changes before they reach customers.
+- [ ] **Backups**: after upgrading Atlas, do a restore drill once (restore a backup into a scratch cluster and check it).
+- [ ] **Admin 2FA**: turn on two-factor sign-in for the Render, Atlas, Cloudflare, Razorpay, GitHub and email accounts. The app itself has no admin 2FA yet.
+- [ ] **Soft launch**: invite 10 to 20 friends and 2 or 3 sellers first and watch orders, emails and errors for a week before announcing publicly.
 
 ### F. Domain, Cloudflare and search
 - [ ] Buy a domain.
@@ -560,6 +572,7 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] If the API is proxied through Cloudflare there are two proxy hops: change `app.set('trust proxy', 1)` in `backend/src/app.js` to the right hop count, or the rate limiter will treat all visitors as one IP.
 - [ ] Add a `sitemap.xml` (generated from categories and products) and reference it in `frontend/public/robots.txt`.
 - [ ] Add per-page titles, descriptions and share images for product and category pages (currently every page shares one title), plus product structured data (price, stock). The site renders in the browser, so consider pre-rendering later.
+- [ ] Set up **Google Merchant Center** if you want products to show in Google Shopping (needs a product feed and your policies).
 - [ ] Set up **Google Search Console** (add the domain, verify with a DNS record, submit the sitemap) and **Bing Webmaster Tools** (import from Search Console).
 
 ### G. After launch
@@ -612,8 +625,22 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `CLOUDINARY_*` | Product and KYC image uploads |
 | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_BASE_URL` | Shipping |
 | `COD_NEW_ACCOUNT_LIMIT` | Optional, default 5000 |
+| `TURNSTILE_SECRET_KEY` | Optional. Enables the Cloudflare Turnstile bot check on login/register/forgot-password |
 
-**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) and `REACT_APP_RAZORPAY_KEY_ID`. Changing either needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`. Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+
+**Run the automated tests** (needs a local MongoDB; uses the separate database `sareebazaar_test`, set `MONGO_URI_TEST` to change it). The same tests run on every push through GitHub Actions (`.github/workflows/ci.yml`):
+
+```bash
+cd backend && npm test
+```
+
+**Export newsletter subscribers** to `subscribers.csv`:
+
+```bash
+cd backend
+MONGO_URI='<your Atlas connection string>' npm run export-subscribers
+```
 
 **Redeploy:** Render → the service → **Manual Deploy → Deploy latest commit**. Saving environment variables or pushing to `main` also redeploys.
 
@@ -640,8 +667,8 @@ Current state
 - Backend: backend/src (controllers, routes, models, middleware, utils, config).
 - Business details and policy numbers live in frontend/src/config/siteConfig.js.
 - Info pages are in frontend/src/pages/InfoPages.js; seller screens in frontend/src/pages/vendor; admin screens in frontend/src/pages/admin.
-- Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed.
-- Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; no sitemap.xml; no per-page SEO tags or product structured data; Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no automated tests.
+- Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed / export-subscribers; payment recovery (PendingPayment record plus signed Razorpay webhook creates the order if the browser never confirms, idempotent, auto-refund if stock ran out); order, shipping and seller emails (backend/src/utils/notify.js); private KYC documents (stored in the database, owner/admin only, magic-byte checked); privacy-trimmed public seller storefront; newsletter sign-up with signed unsubscribe links; optional Cloudflare Turnstile on auth forms; automated backend tests (Jest + supertest in backend/tests) and a GitHub Actions workflow.
+- Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; no sitemap.xml; no per-page SEO tags or product structured data; Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no admin 2FA; no frontend tests.
 
 Rules
 - Never ask me to paste passwords, API keys or database connection strings into the chat. For anything needing a secret, give me a command that prompts me locally (for example `read -s`) and tell me to type it in my own terminal.

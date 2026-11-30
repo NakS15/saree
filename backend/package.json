@@ -10,7 +10,14 @@
     "seed:destroy": "node src/config/seeder.js --destroy",
     "create-admin": "node src/config/createAdmin.js",
     "remove-demo": "node src/config/removeDemoData.js",
-    "test": "jest --watchAll"
+    "export-subscribers": "node src/config/exportSubscribers.js",
+    "test": "jest --runInBand --forceExit"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": ["<rootDir>/tests/setup.js"],
+    "testMatch": ["<rootDir>/tests/**/*.test.js"],
+    "testTimeout": 30000
   },
   "dependencies": {
     "axios": "^1.6.2",
@@ -45,7 +52,8 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "nodemon": "^3.0.2"
+    "nodemon": "^3.0.2",
+    "supertest": "^7.3.2"
   },
   "engines": {
     "node": "20.x"

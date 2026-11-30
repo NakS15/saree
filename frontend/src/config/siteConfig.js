@@ -10,6 +10,9 @@ const siteConfig = {
   grievanceOfficer: { name: '[Name]', email: '[grievance@yourdomain.com]' },
   jurisdiction: '[City], India',
 
+  // Add your profile URLs; links with an empty value are hidden from the footer.
+  social: { instagram: '', facebook: '', pinterest: '', youtube: '' },
+
   returnWindowDays: 7,
   deliveryEstimate: '5-7 business days',
   freeShippingAbove: 999,

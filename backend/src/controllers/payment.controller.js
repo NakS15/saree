@@ -11,8 +11,10 @@ const Product    = require('../models/Product.model');
 const User       = require('../models/User.model');
 const Vendor     = require('../models/Vendor.model');
 const Coupon     = require('../models/Coupon.model');
+const PendingPayment = require('../models/PendingPayment.model');
 const ErrorResponse = require('../utils/errorResponse');
 const sendEmail     = require('../utils/sendEmail');
+const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
 
 const razorpay = razorpayConfigured
@@ -100,7 +102,7 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
 exports.createRazorpayOrder = async (req, res, next) => {
   if (!razorpay) return next(new ErrorResponse('Razorpay is not configured. Use COD for now.', 503));
   const { shippingAddressId, shippingOption, couponCode } = req.body;
-  const { totalAmount, items, subtotal, shippingCharge, tax, discount } =
+  const { totalAmount, items, subtotal, shippingCharge, tax, discount, couponDoc, address } =
     await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode });
 
   const rzpOrder = await razorpay.orders.create({
@@ -108,6 +110,14 @@ exports.createRazorpayOrder = async (req, res, next) => {
     currency: 'INR',
     receipt:  `rcpt_${Date.now()}`,
     notes:    { userId: req.user.id },
+  });
+
+  // Remember exactly what was priced, so the order can be created even if the browser never reports back
+  await PendingPayment.create({
+    user: req.user.id,
+    razorpayOrderId: rzpOrder.id,
+    amount: rzpOrder.amount,
+    snapshot: { items, subtotal, shippingCharge, tax, discount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject() },
   });
 
   res.status(200).json({
@@ -124,9 +134,9 @@ exports.createRazorpayOrder = async (req, res, next) => {
 
 // ─── POST /payments/razorpay/verify ──────────────────────────────────────────
 exports.verifyRazorpayPayment = async (req, res, next) => {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, orderData, shippingAddressId, shippingOption, couponCode } = req.body;
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
-  if (!razorpay) return next(new ErrorResponse('Razorpay is not configured', 503));
+  if (!process.env.RAZORPAY_KEY_SECRET) return next(new ErrorResponse('Razorpay is not configured', 503));
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) return next(new ErrorResponse('Missing payment details', 400));
 
   // Verify signature
@@ -134,43 +144,80 @@ exports.verifyRazorpayPayment = async (req, res, next) => {
   const expectedSig = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(body).digest('hex');
   if (!safeEqual(expectedSig, razorpay_signature)) return next(new ErrorResponse('Payment verification failed', 400));
 
-  // A payment can only ever fulfil one order
-  if (await Order.exists({ 'payment.razorpayPaymentId': razorpay_payment_id })) return next(new ErrorResponse('Payment already used', 400));
+  const pending = await PendingPayment.findOne({ razorpayOrderId: razorpay_order_id });
+  if (!pending || String(pending.user) !== req.user.id) return next(new ErrorResponse('Payment does not belong to this account', 403));
 
-  const rzpOrder = await razorpay.orders.fetch(razorpay_order_id);
-  if (rzpOrder.notes?.userId !== req.user.id) return next(new ErrorResponse('Payment does not belong to this account', 403));
-
-  const { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items } =
-    await buildOrder(req.user.id, { shippingAddressId: shippingAddressId || orderData?.shippingAddressId, shippingOption: shippingOption || 'standard', couponCode });
-
-  // What was paid must equal what the cart costs right now
-  if (rzpOrder.amount !== Math.round(totalAmount * 100)) return next(new ErrorResponse('Paid amount does not match the order total', 400));
-
-  await reserveStock(items);
-
-  const order = await Order.create({
-    user:            user._id,
-    items,
-    shippingAddress: address.toObject(),
-    subtotal,
-    shippingCharge,
-    tax,
-    discount,
-    totalAmount,
-    paymentMethod:   'razorpay',
-    paymentStatus:   'paid',
-    status:          'confirmed',
-    payment: { razorpayOrderId: razorpay_order_id, razorpayPaymentId: razorpay_payment_id },
-    statusHistory:   [{ status: 'placed' }, { status: 'confirmed', note: 'Payment received' }],
-  });
-
-  // Post-order tasks
-  await Cart.findOneAndUpdate({ user: user._id }, { items: [], subtotal: 0, couponCode: null, couponDiscount: 0 });
-  if (couponDoc) { couponDoc.usedCount++; couponDoc.usedBy.push({ user: user._id }); await couponDoc.save(); }
-
-  await sendEmail({ to: user.email, template: 'orderConfirmation', data: { order, user } }).catch(() => {});
-
+  const order = await finalizeRazorpayPayment(razorpay_order_id, razorpay_payment_id);
   res.status(201).json({ success: true, data: order });
+};
+
+// Turns a paid Razorpay order into an Order exactly once. Used by the browser callback and the webhook.
+async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
+  const claimed = await PendingPayment.findOneAndUpdate(
+    { razorpayOrderId, status: 'created' },
+    { status: 'processing' },
+    { new: true },
+  );
+
+  if (!claimed) {
+    const existing = await PendingPayment.findOne({ razorpayOrderId });
+    if (!existing) throw new ErrorResponse('Unknown payment', 404);
+    if (existing.status === 'completed') return Order.findById(existing.order);
+    throw new ErrorResponse('This payment is still being processed. Please check your orders in a moment.', 409);
+  }
+
+  try {
+    if (await Order.exists({ 'payment.razorpayPaymentId': razorpayPaymentId })) throw new ErrorResponse('Payment already used', 400);
+
+    const s = claimed.snapshot;
+    try {
+      await reserveStock(s.items);
+    } catch (err) {
+      // Paid, but the item sold out in the meantime: refund automatically and flag it
+      await PendingPayment.updateOne({ _id: claimed._id }, { status: 'failed', note: 'Out of stock after payment; refund attempted' });
+      if (razorpay) await razorpay.payments.refund(razorpayPaymentId, { amount: claimed.amount }).catch((e) => logger.error(`Auto-refund failed for ${razorpayPaymentId}: ${e.message}`));
+      throw err;
+    }
+
+    const order = await Order.create({
+      user:            claimed.user,
+      items:           s.items,
+      shippingAddress: s.shippingAddress,
+      subtotal:        s.subtotal,
+      shippingCharge:  s.shippingCharge,
+      tax:             s.tax,
+      discount:        s.discount,
+      totalAmount:     s.totalAmount,
+      paymentMethod:   'razorpay',
+      paymentStatus:   'paid',
+      status:          'confirmed',
+      payment: { razorpayOrderId, razorpayPaymentId },
+      statusHistory:   [{ status: 'placed' }, { status: 'confirmed', note: 'Payment received' }],
+    });
+
+    // Remove only what was bought, so items added since checkout stay in the cart
+    const cart = await Cart.findOne({ user: claimed.user });
+    if (cart) {
+      const bought = new Set(s.items.map((i) => String(i.product)));
+      cart.items = cart.items.filter((ci) => !bought.has(String(ci.product)));
+      cart.subtotal = cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      if (!cart.items.length) { cart.couponCode = null; cart.couponDiscount = 0; }
+      await cart.save();
+    }
+    if (s.couponId) await Coupon.updateOne({ _id: s.couponId }, { $inc: { usedCount: 1 }, $push: { usedBy: { user: claimed.user } } });
+
+    claimed.status = 'completed';
+    claimed.order  = order._id;
+    await claimed.save();
+
+    notifyCustomer(order, 'orderConfirmation');
+    notifyVendorsOfOrder(order);
+    return order;
+  } catch (err) {
+    // Let the webhook (or a retry) try again unless the payment was deliberately failed
+    await PendingPayment.updateOne({ _id: claimed._id, status: 'processing' }, { status: 'created' });
+    throw err;
+  }
 };
 
 // ─── POST /payments/cod ───────────────────────────────────────────────────────
@@ -203,7 +250,8 @@ exports.createCODOrder = async (req, res, next) => {
   await Cart.findOneAndUpdate({ user: user._id }, { items: [], subtotal: 0, couponCode: null, couponDiscount: 0 });
   if (couponDoc) { couponDoc.usedCount++; couponDoc.usedBy.push({ user: user._id }); await couponDoc.save(); }
 
-  await sendEmail({ to: user.email, template: 'orderConfirmation', data: { order, user } }).catch(() => {});
+  notifyCustomer(order, 'orderConfirmation');
+  notifyVendorsOfOrder(order);
 
   res.status(201).json({ success: true, data: order });
 };
@@ -220,9 +268,21 @@ exports.razorpayWebhook = async (req, res) => {
   const event = JSON.parse(body);
   logger.info(`Razorpay webhook: ${event.event}`);
 
-  if (event.event === 'payment.failed') {
-    const orderId = event.payload.payment.entity.notes?.orderId;
-    if (orderId) await Order.findByIdAndUpdate(orderId, { paymentStatus: 'failed' });
+  // Safety net: if the customer paid but their browser never confirmed, create the order from here
+  const payment = event.payload?.payment?.entity;
+  if ((event.event === 'payment.captured' || event.event === 'order.paid') && payment?.order_id && payment.status === 'captured') {
+    const pending = await PendingPayment.findOne({ razorpayOrderId: payment.order_id });
+    if (pending && payment.amount === pending.amount) {
+      try {
+        await finalizeRazorpayPayment(payment.order_id, payment.id);
+      } catch (err) {
+        // 409 means another request is already finishing it; anything else asks Razorpay to retry
+        if (err.statusCode !== 409) {
+          logger.error(`Webhook could not finalize ${payment.order_id}: ${err.message}`);
+          return res.status(500).json({ received: false });
+        }
+      }
+    }
   }
 
   res.status(200).json({ received: true });
@@ -262,6 +322,7 @@ exports.approveRefund = async (req, res, next) => {
   order.status = order.paymentStatus === 'refunded' ? 'refunded' : 'returned';
   order.statusHistory.push({ status: order.status, note: 'Return approved', updatedBy: req.user.id });
   await order.save();
+  notifyCustomer(order, 'returnApproved');
 
   res.status(200).json({ success: true, message: 'Return approved' });
 };

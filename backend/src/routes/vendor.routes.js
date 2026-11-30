@@ -48,7 +48,9 @@ router.put('/profile', protect, authorize('vendor'), async (req, res, next) => {
 
 // Public storefront
 router.get('/:slug', async (req, res, next) => {
-  const vendor   = await Vendor.findOne({ slug: req.params.slug, status: 'active' });
+  // Public endpoint: expose storefront fields only, never KYC, bank or revenue data
+  const vendor   = await Vendor.findOne({ slug: req.params.slug, status: 'active' })
+    .select('businessName slug businessDescription logo banner rating totalReviews totalOrders returnPolicy shippingPolicy createdAt businessAddress.city businessAddress.state');
   if (!vendor)   return next(new ErrorResponse('Vendor not found', 404));
   const products = await Product.find({ vendor: vendor._id, status: 'active' }).limit(24).sort('-createdAt');
   res.status(200).json({ success: true, data: { vendor, products } });

@@ -32,6 +32,7 @@ const shippingRoutes = require('./routes/shipping.routes');
 const uploadRoutes   = require('./routes/upload.routes');
 const couponRoutes   = require('./routes/coupon.routes');
 const adminRoutes    = require('./routes/admin.routes');
+const newsletterRoutes = require('./routes/newsletter.routes');
 
 const app = express();
 
@@ -68,7 +69,7 @@ app.use('/api/', limiter);
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX) || 20,
   message: { success: false, message: 'Too many auth attempts, please try again in 15 minutes.' },
 });
 app.use('/api/v1/auth/login',    authLimiter);
@@ -77,10 +78,11 @@ app.use('/api/v1/auth/register', authLimiter);
 // OTP and password-reset endpoints can be brute-forced or abused for SMS/email spam; each gets its own counter
 const sensitiveLimiter = () => rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: parseInt(process.env.SENSITIVE_RATE_LIMIT_MAX) || 10,
   message: { success: false, message: 'Too many attempts, please try again later.' },
 });
 ['send-otp', 'verify-otp', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email-code'].forEach((p) => app.use(`/api/v1/auth/${p}`, sensitiveLimiter()));
+app.use('/api/v1/newsletter/subscribe', sensitiveLimiter());
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 app.use(cors({
@@ -105,7 +107,7 @@ app.use(compression());
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 } else {
-  app.use(morgan('combined', { stream: { write: (msg) => logger.info(msg.trim()) } }));
+  if (process.env.NODE_ENV !== 'test') app.use(morgan('combined', { stream: { write: (msg) => logger.info(msg.trim()) } }));
 }
 
 // ─── Passport / Session ───────────────────────────────────────────────────────
@@ -152,6 +154,7 @@ app.use(`${API}/shipping`,   shippingRoutes);
 app.use(`${API}/upload`,     uploadRoutes);
 app.use(`${API}/coupons`,    couponRoutes);
 app.use(`${API}/admin`,      adminRoutes);
+app.use(`${API}/newsletter`, newsletterRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use('*', (req, res) => res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` }));
