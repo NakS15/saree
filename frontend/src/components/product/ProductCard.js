@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { HeartIcon, ShoppingCartIcon, StarIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolid } from '@heroicons/react/24/solid';
@@ -12,20 +12,21 @@ import { formatPrice } from '../../utils/helpers';
 
 export default function ProductCard({ product, className = '' }) {
   const dispatch     = useDispatch();
+  const navigate     = useNavigate();
   const { user }     = useSelector((s) => s.auth);
   const wishlistIds  = useSelector(selectWishlistIds);
   const isWishlisted = wishlistIds.includes(product._id);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
-    if (!user) { window.location.href = '/login'; return; }
+    if (!user) { navigate('/login'); return; }
     dispatch(addToCart({ productId: product._id, quantity: 1 }));
     dispatch(openCartDrawer());
   };
 
   const handleWishlist = (e) => {
     e.preventDefault();
-    if (!user) { window.location.href = '/login'; return; }
+    if (!user) { navigate('/login'); return; }
     dispatch(toggleWishlist(product._id));
   };
 

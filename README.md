@@ -522,6 +522,7 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Register the business and GST (if required). Indian e-commerce rules require the policies above plus contact details and a grievance officer.
 
 ### B. Accounts and data
+- [ ] **SPA rewrite on the Render frontend (critical)**: Render dashboard > frontend Static Site > **Redirects/Rewrites** > add a rule with Source `/*`, Destination `/index.html`, Action **Rewrite**. Without it every page except `/` shows a bare "Not Found" on reload or a shared link. Check with `curl -I https://<frontend>/wishlist` (expect 200).
 - [ ] Push the latest commit so the live site has the info pages and seller/admin screens (`git push origin main`).
 - [ ] Create your real admin (see "Operations cheat sheet" below). *(built: `npm run create-admin`)*
 - [ ] Sign in as that admin on the live site; check Orders, Users, Categories and Vendors load.

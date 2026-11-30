@@ -7,11 +7,13 @@ export const fetchWishlist = createAsyncThunk('wishlist/fetch', async () => {
   return res.data.data;
 });
 
-export const toggleWishlist = createAsyncThunk('wishlist/toggle', async (productId, { rejectWithValue }) => {
+export const toggleWishlist = createAsyncThunk('wishlist/toggle', async (productId, { rejectWithValue, dispatch }) => {
   try {
     const res = await api.post('/wishlist/toggle', { productId });
     if (res.data.added) toast.success('Added to wishlist');
     else toast.info('Removed from wishlist');
+    // The wishlist page and navbar count read the full product list, not just ids
+    dispatch(fetchWishlist());
     return { productId, added: res.data.added };
   } catch (err) {
     return rejectWithValue(err.response?.data?.message);
