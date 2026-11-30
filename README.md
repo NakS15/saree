@@ -759,6 +759,7 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `TWO_FACTOR_KEY` | Optional. Encrypts authenticator secrets (defaults to `JWT_SECRET`). Changing it switches off everyone's 2FA |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Optional. Error tracking |
 | `META_PIXEL_ID`, `META_CAPI_TOKEN` | Optional. Meta Conversions API (server-side purchase events); `META_CAPI_TEST_CODE` only while testing |
+| `MAINTENANCE_MODE` | `true` closes the shop for maintenance (see below); default `false` |
 | `TURNSTILE_SECRET_KEY` | Optional. Enables the Cloudflare Turnstile bot check on login/register/forgot-password |
 
 **Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`, `REACT_APP_GA_ID`, `REACT_APP_GOOGLE_ADS_ID` and `REACT_APP_GOOGLE_ADS_PURCHASE_LABEL` (Google Ads purchase conversions), `REACT_APP_META_PIXEL_ID`, `REACT_APP_SITE_URL` (your own domain, for canonical links), `REACT_APP_WHATSAPP=true` (shows the WhatsApp opt-in at checkout), `REACT_APP_BRAND_NAME` (shop name on the site), `REACT_APP_SENTRY_DSN` (error tracking). Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
@@ -791,6 +792,8 @@ MONGO_URI='<your Atlas connection string>' npm run export-subscribers
 ```
 
 **Redeploy:** Render → the service → **Manual Deploy → Deploy latest commit**. Saving environment variables or pushing to `main` also redeploys.
+
+**Maintenance mode** (e.g. during a database upgrade): Render → **sareebazaar-backend → Environment** → set `MAINTENANCE_MODE` = `true` → Save (takes effect after the 2–3 minute restart; no frontend rebuild needed). Shoppers then see a "We'll be back shortly" page and the API answers `503` with `Retry-After: 1 hour`, which tells Google not to drop your pages. Still open: `/health`, `GET /api/site-status`, sign-in, and the Razorpay webhook (so payments already in progress still become orders). The admin can sign in at `/login` and use the whole site to check things. Set it back to `false` to reopen. Background jobs (drop launches, reminder emails) keep running; set `DISABLE_JOBS=true` too if they should pause.
 
 **Gotchas that have already bitten us**
 - A paused Atlas free cluster makes the backend fail with `querySrv ENOTFOUND`. Resume it in Atlas and check Network Access allows Render (`0.0.0.0/0`).

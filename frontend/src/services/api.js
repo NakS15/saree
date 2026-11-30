@@ -14,6 +14,7 @@ api.interceptors.request.use((config) => {
 });
 
 // ─── Response interceptor — auto-refresh on 401 ───────────────────────────────
+export const MAINTENANCE_EVENT = 'site-maintenance';
 let isRefreshing   = false;
 let failedQueue    = [];
 
@@ -26,6 +27,7 @@ api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config;
+    if (err.response?.status === 503 && err.response.data?.maintenance) window.dispatchEvent(new Event(MAINTENANCE_EVENT));
 
     // Sign-in and refresh calls report their own 401s; every other call (including /auth/me) gets one refresh attempt
     const isAuthCall = /\/auth\/(login|register|refresh-token|verify-otp|forgot-password|reset-password|2fa\/verify)/.test(original?.url || '');

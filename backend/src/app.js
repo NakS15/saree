@@ -137,6 +137,14 @@ if (
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+// ─── Maintenance mode ─────────────────────────────────────────────────────────
+const { maintenance, isMaintenanceMode } = require('./middleware/maintenance.middleware');
+app.get(['/api/site-status', '/api/v1/site-status'], (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ maintenanceMode: isMaintenanceMode() });
+});
+app.use(maintenance);
+
 app.use('/', seoRoutes);
 
 // ─── Serve local uploads ──────────────────────────────────────────────────────

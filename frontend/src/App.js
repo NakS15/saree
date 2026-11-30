@@ -1,8 +1,8 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 import Layout from './components/layout/Layout';
 import AdminLayout from './components/layout/AdminLayout';
@@ -10,6 +10,9 @@ import VendorLayout from './components/layout/VendorLayout';
 import LoadingScreen from './components/ui/LoadingScreen';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import siteConfig from './config/siteConfig';
+import MaintenancePage from './components/ui/MaintenancePage';
+import api, { MAINTENANCE_EVENT } from './services/api';
+import { fetchMe } from './features/auth/authSlice';
 
 // Lazy-loaded pages
 const HomePage       = lazy(() => import('./pages/HomePage'));
@@ -65,6 +68,29 @@ const AdminCategories= lazy(() => import('./pages/admin/CategoriesPage'));
 const AdminCoupons   = lazy(() => import('./pages/admin/CouponsPage'));
 
 function App() {
+  const dispatch = useDispatch();
+  const { pathname } = useLocation();
+  const { user, initialized } = useSelector((s) => s.auth);
+  const [maintenance, setMaintenance] = useState(false);
+
+  useEffect(() => {
+    api.get('/site-status').then((r) => setMaintenance(r.data.maintenanceMode === true)).catch(() => {});
+    const on = () => setMaintenance(true); // switched on while the visitor is browsing
+    window.addEventListener(MAINTENANCE_EVENT, on);
+    return () => window.removeEventListener(MAINTENANCE_EVENT, on);
+  }, []);
+
+  // The page below replaces the layout that normally restores the session, so restore it here to recognise admins
+  const signedIn = Boolean(localStorage.getItem('accessToken'));
+  useEffect(() => {
+    if (maintenance && signedIn && !user && !initialized) dispatch(fetchMe());
+  }, [maintenance, signedIn, user, initialized, dispatch]);
+
+  // Admins keep using the whole site; /login stays open so they can sign in
+  if (maintenance && user?.role !== 'admin' && !pathname.startsWith('/login')) {
+    return signedIn && !initialized ? <LoadingScreen /> : <MaintenancePage />;
+  }
+
   return (
     <Suspense fallback={<LoadingScreen />}>
       <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnHover theme="light" />
