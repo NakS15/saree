@@ -64,7 +64,7 @@ export default function VendorDashboardPage() {
         <StatCard title="Total Revenue"  value={formatPrice(vendor?.totalRevenue)}  icon={CurrencyRupeeIcon} color="bg-primary-500" />
         <StatCard title="Total Orders"   value={vendor?.totalOrders || 0}           icon={ShoppingBagIcon}  color="bg-blue-500" />
         <StatCard title="Total Products" value={vendor?.totalProducts || 0}         icon={CubeIcon}         color="bg-purple-500" />
-        <StatCard title="Pending Payout" value={formatPrice(vendor?.pendingPayout)} icon={CurrencyRupeeIcon} color="bg-gold-500" />
+        <StatCard title="To Ship"        value={vendor?.toShip || 0}                icon={CurrencyRupeeIcon} color="bg-gold-500" />
       </div>
 
       {/* Revenue chart (simple bar) */}
@@ -118,12 +118,12 @@ export default function VendorDashboardPage() {
               {topProducts.map((tp, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <span className="font-bold text-gray-400 text-sm w-4">#{i+1}</span>
-                  {tp.product?.[0]?.images?.[0]?.url && (
-                    <img src={tp.product[0].images[0].url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
+                  {tp.image && (
+                    <img src={tp.image} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">{tp.product?.[0]?.name || 'Product'}</p>
-                    <p className="text-xs text-gray-400">{tp.totalSold} sold</p>
+                    <p className="text-sm font-medium text-gray-800 truncate">{tp.name || 'Product'}</p>
+                    <p className="text-xs text-gray-400">{tp.units} sold</p>
                   </div>
                   <p className="text-sm font-bold text-primary-600 shrink-0">{formatPrice(tp.revenue)}</p>
                 </div>

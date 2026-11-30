@@ -150,45 +150,116 @@ exports.trackOrder = async (req, res, next) => {
 };
 
 // ─── GET /orders/vendor/analytics ────────────────────────────────────────────
+// Everything is worked out from the seller's own order lines (saree price + gift wrap); cancelled and returned orders don't count.
 exports.getVendorAnalytics = async (req, res) => {
+  const Product = require('../models/Product.model');
+  const Wishlist = require('../models/Wishlist.model');
   const vendor = await Vendor.findOne({ user: req.user.id });
   if (!vendor) return res.status(200).json({ success: true, data: {} });
 
-  const days  = parseInt(req.query.period) || 30;
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const DAY = 24 * 60 * 60 * 1000;
+  const days = [7, 30, 90, 365].includes(parseInt(req.query.period)) ? parseInt(req.query.period) : 30;
+  const now = Date.now();
+  const since = new Date(now - days * DAY);
+  const prevSince = new Date(now - 2 * days * DAY);
+  const NOT_COUNTED = ['cancelled', 'returned', 'refunded'];
+  const vid = String(vendor._id);
+  const lineTotal = (i) => (i.price + (i.giftWrap ? i.giftWrapPrice || 0 : 0)) * i.quantity;
+  const mine = (o) => o.items.filter((i) => String(i.vendor) === vid);
 
-  const [revenueStats, orderStats, topProducts] = await Promise.all([
+  const [recent, lifetime, statusCounts, toShip, productCount, activeCount, lowStock, mostViewed, wished] = await Promise.all([
+    Order.find({ 'items.vendor': vendor._id, createdAt: { $gte: prevSince } }).select('items status createdAt').lean(),
     Order.aggregate([
-      { $match: { 'items.vendor': vendor._id, createdAt: { $gte: since }, status: { $ne: 'cancelled' } } },
-      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, revenue: { $sum: '$totalAmount' }, orders: { $sum: 1 } } },
-      { $sort: { _id: 1 } },
-    ]),
-    Order.aggregate([
-      { $match: { 'items.vendor': vendor._id } },
-      { $group: { _id: '$status', count: { $sum: 1 } } },
-    ]),
-    Order.aggregate([
-      { $match: { 'items.vendor': vendor._id, status: { $ne: 'cancelled' } } },
+      { $match: { 'items.vendor': vendor._id, status: { $nin: NOT_COUNTED } } },
       { $unwind: '$items' },
       { $match: { 'items.vendor': vendor._id } },
-      { $group: { _id: '$items.product', totalSold: { $sum: '$items.quantity' }, revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } } } },
-      { $sort: { revenue: -1 } },
-      { $limit: 5 },
-      { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
+      { $group: {
+        _id: null,
+        revenue: { $sum: { $multiply: [{ $add: ['$items.price', { $cond: ['$items.giftWrap', { $ifNull: ['$items.giftWrapPrice', 0] }, 0] }] }, '$items.quantity'] } },
+        orders: { $addToSet: '$_id' },
+      } },
     ]),
+    Order.aggregate([
+      { $match: { 'items.vendor': vendor._id, createdAt: { $gte: since } } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    Order.countDocuments({ 'items.vendor': vendor._id, status: { $in: ['placed', 'confirmed', 'processing'] } }),
+    Product.countDocuments({ vendor: vendor._id, status: { $ne: 'archived' } }),
+    Product.countDocuments({ vendor: vendor._id, status: 'active' }),
+    Product.find({ vendor: vendor._id, status: 'active', stock: { $lte: 2 } }).select('name slug stock').sort('stock').limit(10).lean(),
+    Product.find({ vendor: vendor._id, status: 'active', views: { $gt: 0 } }).select('name slug views images').sort('-views').limit(5).lean(),
+    Product.find({ vendor: vendor._id, status: { $ne: 'archived' } }).select('_id').lean()
+      .then((ps) => Wishlist.aggregate([
+        { $unwind: '$products' },
+        { $match: { products: { $in: ps.map((p) => p._id) } } },
+        { $group: { _id: '$products', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 5 },
+        { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
+      ])),
   ]);
+
+  // Period totals, compared with the period before
+  const totals = (from, to) => {
+    const orders = recent.filter((o) => o.createdAt >= from && o.createdAt < to && !NOT_COUNTED.includes(o.status));
+    const revenue = orders.reduce((s, o) => s + mine(o).reduce((t, i) => t + lineTotal(i), 0), 0);
+    const units = orders.reduce((s, o) => s + mine(o).reduce((t, i) => t + i.quantity, 0), 0);
+    return { revenue, orders: orders.length, units, avgOrderValue: orders.length ? Math.round(revenue / orders.length) : 0 };
+  };
+  const current = totals(since, new Date(now + 1));
+  const previous = totals(prevSince, since);
+
+  // One bar per day (or per week for longer periods)
+  const bucketDays = days > 90 ? 7 : 1;
+  const buckets = [];
+  for (let t = since.getTime(); t < now; t += bucketDays * DAY) buckets.push({ start: t, revenue: 0, orders: 0 });
+  recent.filter((o) => o.createdAt >= since && !NOT_COUNTED.includes(o.status)).forEach((o) => {
+    const b = buckets[Math.min(buckets.length - 1, Math.floor((o.createdAt - since) / (bucketDays * DAY)))];
+    b.revenue += mine(o).reduce((t, i) => t + lineTotal(i), 0);
+    b.orders += 1;
+  });
+
+  // Best sellers in the period
+  const sold = new Map();
+  recent.filter((o) => o.createdAt >= since && !NOT_COUNTED.includes(o.status)).forEach((o) => mine(o).forEach((i) => {
+    const k = String(i.product);
+    const row = sold.get(k) || { product: i.product, name: i.name, image: i.image, units: 0, revenue: 0 };
+    row.units += i.quantity; row.revenue += lineTotal(i);
+    sold.set(k, row);
+  }));
+  const topProducts = [...sold.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+
+  const statusMap = Object.fromEntries(statusCounts.map((s) => [s._id, s.count]));
+  const returned = (statusMap.returned || 0) + (statusMap.return_requested || 0) + (statusMap.refunded || 0);
+  const delivered = (statusMap.delivered || 0) + returned;
 
   res.status(200).json({
     success: true,
     data: {
-      vendor: {
-        totalRevenue:   vendor.totalRevenue,
-        totalOrders:    vendor.totalOrders,
-        totalProducts:  await require('../models/Product.model').countDocuments({ vendor: vendor._id }),
-        pendingPayout:  vendor.totalRevenue * (1 - (process.env.PLATFORM_COMMISSION_PERCENT || 10) / 100),
-        rating:         vendor.rating,
+      period: days,
+      summary: {
+        ...current,
+        change: {
+          revenue: previous.revenue ? Math.round(((current.revenue - previous.revenue) / previous.revenue) * 100) : null,
+          orders: previous.orders ? Math.round(((current.orders - previous.orders) / previous.orders) * 100) : null,
+        },
+        returnRate: delivered ? Math.round((returned / delivered) * 100) : 0,
+        toShip,
+        lifetimeRevenue: lifetime[0]?.revenue || 0,
+        lifetimeOrders: lifetime[0]?.orders.length || 0,
+        products: productCount,
+        activeProducts: activeCount,
       },
-      revenueStats, orderStats, topProducts,
+      chart: buckets.map((b) => ({ date: new Date(b.start).toISOString().slice(0, 10), revenue: b.revenue, orders: b.orders })),
+      bucketDays,
+      topProducts,
+      mostWished: wished.map((w) => ({ name: w.product[0]?.name, slug: w.product[0]?.slug, stock: w.product[0]?.stock, count: w.count })),
+      mostViewed: mostViewed.map((p) => ({ name: p.name, slug: p.slug, views: p.views })),
+      lowStock,
+      orderStats: statusCounts,
+      // Kept for the dashboard cards
+      vendor: { totalRevenue: lifetime[0]?.revenue || 0, totalOrders: lifetime[0]?.orders.length || 0, totalProducts: productCount, toShip },
+      revenueStats: buckets.slice(-14).map((b) => ({ _id: new Date(b.start).toISOString().slice(0, 10), revenue: b.revenue, orders: b.orders })),
     },
   });
 };
