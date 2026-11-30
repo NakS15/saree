@@ -10,6 +10,7 @@ import { register as registerUser } from '../../features/auth/authSlice';
 import { toast } from 'react-toastify';
 import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
 import siteConfig from '../../config/siteConfig';
+import BrandMark from '../../components/ui/BrandMark';
 
 const schema = z.object({
   name:     z.string().min(2, 'Name must be at least 2 characters'),
@@ -61,7 +62,7 @@ export default function RegisterPage() {
 
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-6 font-serif text-2xl font-medium uppercase tracking-[0.3em] text-ink">
-            Saree<span className="text-gold-600">Bazaar</span>
+            <BrandMark />
           </Link>
           <h1 className="font-serif text-3xl font-medium text-ink">Create your account</h1>
           <p className="text-gray-500 text-sm mt-1">Join a curated community of saree connoisseurs</p>
@@ -80,7 +81,7 @@ export default function RegisterPage() {
 
         {role === 'vendor' && (
           <div className="bg-gold-50 border border-gold-200 rounded-xl p-3.5 mb-5 text-sm text-gold-800">
-            <strong>Sell on SareeBazaar.</strong> After registration, you'll need to complete KYC to start listing products.
+            <strong>Sell on {siteConfig.brand}.</strong> After registration, you'll need to complete KYC to start listing products.
           </div>
         )}
 

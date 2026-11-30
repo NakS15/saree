@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import BrandMark from '../../components/ui/BrandMark';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
@@ -73,7 +74,7 @@ export default function LoginPage() {
 
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-6 font-serif text-2xl font-medium uppercase tracking-[0.3em] text-ink">
-            Saree<span className="text-gold-600">Bazaar</span>
+            <BrandMark />
           </Link>
           <h1 className="font-serif text-3xl font-medium text-ink">Welcome back</h1>
           <p className="text-gray-500 text-sm mt-1">Sign in to your account</p>

@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const logger     = require('../config/logger');
+const { brand }  = require('../config/brand');
 
 const transporter = nodemailer.createTransport({
   host:   process.env.SMTP_HOST,
@@ -20,23 +21,23 @@ const transporter = nodemailer.createTransport({
 const esc = (s = '') => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const button = (href, label) => `<p style="text-align:center;margin:28px 0"><a href="${esc(href)}" style="background:#161311;color:#faf7f2;padding:13px 30px;text-decoration:none;letter-spacing:2px;font-size:13px">${label}</a></p>`;
-const footer = (unsubscribeUrl) => (unsubscribeUrl ? `<p style="color:#9a948b;font-size:11px;margin-top:28px">You get these reminders because you have a SareeBazaar account. <a href="${esc(unsubscribeUrl)}" style="color:#9a948b">Stop reminder emails</a>.</p>` : '');
+const footer = (unsubscribeUrl) => (unsubscribeUrl ? `<p style="color:#9a948b;font-size:11px;margin-top:28px">You get these reminders because you have a ${brand()} account. <a href="${esc(unsubscribeUrl)}" style="color:#9a948b">Stop reminder emails</a>.</p>` : '');
 const productRow = (p) => `
   <tr><td style="padding:8px 0;width:72px">${p.image ? `<img src="${esc(p.image)}" width="64" height="80" style="object-fit:cover;display:block" alt="">` : ''}</td>
   <td style="padding:8px 12px"><a href="${esc(p.url)}" style="color:#161311">${esc(p.name)}</a>${p.price ? `<br><span style="color:#6b655c">${inr(p.price)}</span>` : ''}</td></tr>`;
 const simple = (heading, body) => `
   <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e7e1d8">
-    <div style="background:#161311;padding:24px;text-align:center"><span style="color:#faf7f2;font-size:20px;letter-spacing:6px">SAREEBAZAAR</span></div>
+    <div style="background:#161311;padding:24px;text-align:center"><span style="color:#faf7f2;font-size:20px;letter-spacing:6px">${brand().toUpperCase()}</span></div>
     <div style="padding:28px;color:#403b34;line-height:1.6"><h2 style="margin-top:0">${heading}</h2>${body}</div>
   </div>`;
 
 const templates = {
   emailVerification: ({ name, verifyUrl, code }) => ({
-    subject: '✅ Verify Your SareeBazaar Account',
+    subject: `Verify your ${brand()} account`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 20px rgba(0,0,0,0.08)">
         <div style="background:linear-gradient(135deg,#c41e3a,#8b1a2e);padding:32px;text-align:center">
-          <h1 style="color:#fff;margin:0;font-size:28px">🪡 SareeBazaar</h1>
+          <h1 style="color:#fff;margin:0;font-size:28px">${brand()}</h1>
         </div>
         <div style="padding:32px">
           <h2 style="color:#1f2937">Hello ${esc(name)}! 👋</h2>
@@ -51,11 +52,11 @@ const templates = {
   }),
 
   passwordReset: ({ name, resetUrl }) => ({
-    subject: '🔐 Reset Your SareeBazaar Password',
+    subject: `Reset your ${brand()} password`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 20px rgba(0,0,0,0.08)">
         <div style="background:linear-gradient(135deg,#c41e3a,#8b1a2e);padding:32px;text-align:center">
-          <h1 style="color:#fff;margin:0">🪡 SareeBazaar</h1>
+          <h1 style="color:#fff;margin:0">${brand()}</h1>
         </div>
         <div style="padding:32px">
           <h2 style="color:#1f2937">Hi ${esc(name)},</h2>
@@ -73,7 +74,7 @@ const templates = {
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden">
         <div style="background:linear-gradient(135deg,#c41e3a,#8b1a2e);padding:32px;text-align:center">
-          <h1 style="color:#fff;margin:0">🪡 SareeBazaar</h1>
+          <h1 style="color:#fff;margin:0">${brand()}</h1>
           <p style="color:rgba(255,255,255,0.8);margin:8px 0 0">Order Confirmation</p>
         </div>
         <div style="padding:32px">
@@ -93,7 +94,7 @@ const templates = {
   }),
 
   vendorNewOrder: ({ vendor, order, items }) => ({
-    subject: `New order #${order.orderNumber} on SareeBazaar`,
+    subject: `New order #${order.orderNumber} on ${brand()}`,
     html: simple(`Hello ${esc(vendor.businessName)}`, `
       <p>You have a new order <strong>#${order.orderNumber}</strong>.</p>
       <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}${i.giftWrap ? `<br><small>Gift wrap${i.giftMessage ? `, note: "${esc(i.giftMessage)}"` : ''}</small>` : ''}</li>`).join('')}</ul>
@@ -123,7 +124,7 @@ const templates = {
   }),
 
   vendorReview: ({ vendor, action, reason }) => ({
-    subject: `Your SareeBazaar vendor application has been ${action}d`,
+    subject: `Your ${brand()} vendor application has been ${action}d`,
     html: `<p>Dear ${esc(vendor.businessName)},</p><p>Your vendor application has been <strong>${action}d</strong>.${reason ? `<br/>Reason: ${esc(reason)}` : ''}</p>`,
   }),
 

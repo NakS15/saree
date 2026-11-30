@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import siteConfig from '../config/siteConfig';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircleIcon, TruckIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
@@ -32,7 +33,7 @@ export default function OrdersPage() {
           <CheckCircleIcon className="w-12 h-12 text-green-500 shrink-0" />
           <div>
             <h3 className="font-bold text-green-800 text-lg">Order placed successfully</h3>
-            <p className="text-green-700 text-sm">Thank you for shopping at SareeBazaar. You'll receive a confirmation email shortly.</p>
+            <p className="text-green-700 text-sm">Thank you for shopping at {siteConfig.brand}. You'll receive a confirmation email shortly.</p>
           </div>
         </motion.div>
       )}

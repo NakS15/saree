@@ -8,6 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { logout } from '../../features/auth/authSlice';
 import siteConfig from '../../config/siteConfig';
+import BrandMark from '../ui/BrandMark';
 import { selectCartCount } from '../../features/cart/cartSlice';
 import { openCartDrawer, toggleMobileMenu, toggleSearchOverlay } from '../../features/ui/uiSlice';
 import { categoryService } from '../../services';
@@ -65,7 +66,7 @@ export default function Navbar() {
           {/* Logo */}
           <Link to="/" className="justify-self-center text-center shrink-0">
             <span className="block font-serif text-lg sm:text-2xl md:text-[2rem] font-medium uppercase tracking-[0.2em] sm:tracking-[0.32em] text-ink leading-none pl-[0.2em] sm:pl-[0.32em]">
-              Saree<span className="text-gold-600">Bazaar</span>
+              <BrandMark />
             </span>
             <span className="hidden md:block mt-2 text-[9px] font-medium uppercase tracking-[0.42em] text-gray-500 pl-[0.42em]">
               Heritage Weaves &amp; Couture
@@ -134,7 +135,7 @@ export default function Navbar() {
                         <Link to="/login" className="flex items-center px-4 py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50">Login</Link>
                         <Link to="/register" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Register</Link>
                         <hr className="my-1" />
-                        {siteConfig.marketplace && <Link to="/register?role=vendor" className="flex items-center px-4 py-2.5 text-sm text-gold-600 hover:bg-gold-50">Sell on SareeBazaar</Link>}
+                        {siteConfig.marketplace && <Link to="/register?role=vendor" className="flex items-center px-4 py-2.5 text-sm text-gold-600 hover:bg-gold-50">Sell on {siteConfig.brand}</Link>}
                       </>
                     )}
                   </motion.div>

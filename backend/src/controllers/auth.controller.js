@@ -187,7 +187,7 @@ exports.sendPhoneOTP = async (req, res, next) => {
     return res.status(200).json({ success: true, message: 'OTP sent', devOTP: otp });
   }
 
-  await sendSMS({ to: phone, message: `Your SareeBazaar OTP is ${otp}. Valid for 10 minutes. Do not share.` });
+  await sendSMS({ to: phone, message: `Your ${require('../config/brand').brand()} OTP is ${otp}. Valid for 10 minutes. Do not share.` });
   res.status(200).json({ success: true, message: 'OTP sent' });
 };
 

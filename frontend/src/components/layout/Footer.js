@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import siteConfig from '../../config/siteConfig';
 import { analyticsConfigured, resetConsent } from '../../utils/analytics';
+import BrandMark from '../ui/BrandMark';
 
 function NewsletterForm() {
   const [email, setEmail]   = useState('');
@@ -93,7 +94,7 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Link to="/" className="block mb-5">
               <span className="font-serif text-2xl font-medium uppercase tracking-[0.3em] text-ivory">
-                Saree<span className="text-gold-300">Bazaar</span>
+                <BrandMark accentClass="text-gold-300" />
               </span>
             </Link>
             <p className="text-sm font-light leading-relaxed max-w-xs">
@@ -127,7 +128,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-ivory/10">
         <div className="page-container py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] uppercase tracking-[0.18em] text-ivory/40">
-          <p>&copy; {new Date().getFullYear()} SareeBazaar{analyticsConfigured && <> &middot; <button onClick={resetConsent} className="uppercase tracking-[0.18em] hover:text-ivory">Cookie settings</button></>}</p>
+          <p>&copy; {new Date().getFullYear()} {siteConfig.brand}{analyticsConfigured && <> &middot; <button onClick={resetConsent} className="uppercase tracking-[0.18em] hover:text-ivory">Cookie settings</button></>}</p>
           <p>Secure payments &middot; Pan-India delivery &middot; Considered returns</p>
           <p>Visa &middot; Mastercard &middot; UPI &middot; Razorpay</p>
         </div>

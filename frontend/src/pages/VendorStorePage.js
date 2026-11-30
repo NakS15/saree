@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import siteConfig from '../config/siteConfig';
 import { useParams } from 'react-router-dom';
 import { StarIcon } from '@heroicons/react/24/outline';
 import ProductCard from '../components/product/ProductCard';
@@ -14,7 +15,7 @@ export default function VendorStorePage() {
 
   useSEO(vendor ? {
     title: vendor.businessName,
-    description: vendor.description || `Sarees from ${vendor.businessName} on SareeBazaar.`,
+    description: vendor.description || `Sarees from ${vendor.businessName} on ${siteConfig.brand}.`,
     image: vendor.banner || vendor.logo,
     path: `/vendor/${vendor.slug}`,
   } : {});

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import siteConfig from '../config/siteConfig';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
@@ -108,7 +109,7 @@ export default function CheckoutPage() {
           key: orderData.keyId,
           amount: orderData.amount,
           currency: orderData.currency,
-          name: 'SareeBazaar',
+          name: siteConfig.brand,
           description: `${items.length} saree(s)`,
           order_id: orderData.orderId,
           prefill: { name: user.name, email: user.email, contact: user.phone },

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import siteConfig from '../../config/siteConfig';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
@@ -33,7 +34,7 @@ export default function VerifyEmailPage() {
           <>
             <div className="text-5xl mb-4">✅</div>
             <h1 className="font-serif text-2xl font-bold text-gray-900 mb-2">Email Verified!</h1>
-            <p className="text-gray-500 mb-8">Your email has been verified. You can now sign in to SareeBazaar.</p>
+            <p className="text-gray-500 mb-8">Your email has been verified. You can now sign in to {siteConfig.brand}.</p>
             <Link to="/login" className="btn-primary px-10 py-3.5 inline-block">Sign In</Link>
           </>
         )}

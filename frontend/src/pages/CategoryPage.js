@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import siteConfig from '../config/siteConfig';
 import { useParams } from 'react-router-dom';
 import ProductCard from '../components/product/ProductCard';
 import { ProductGridSkeleton } from '../components/ui/Skeletons';
@@ -13,7 +14,7 @@ export default function CategoryPage() {
 
   useSEO(category ? {
     title: `${category.name} Sarees`.replace(/Sarees Sarees$/, 'Sarees'),
-    description: category.description || `Shop ${category.name} from verified weavers and designers on SareeBazaar.`,
+    description: category.description || `Shop ${category.name} from ${siteConfig.brand}.`,
     image: category.image,
     path: `/category/${category.slug}`,
   } : {});

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import siteConfig from '../config/siteConfig';
 
-const DEFAULT_TITLE = 'SareeBazaar | Heritage Weaves & Couture';
+const DEFAULT_TITLE = `${siteConfig.brand} | Heritage Weaves & Couture`;
 const DEFAULT_DESC = 'Heritage weaves and designer sarees: Banarasi, Kanjivaram, handloom and contemporary couture drapes, released in limited collections.';
 export const SITE_URL = (process.env.REACT_APP_SITE_URL || window.location.origin).replace(/\/$/, '');
 
@@ -20,7 +21,7 @@ const meta = (key, value, byProperty = false) => setTag(
 export default function useSEO({ title, description, image, path, jsonLd, noindex } = {}) {
   const ld = jsonLd ? JSON.stringify(jsonLd) : '';
   useEffect(() => {
-    const fullTitle = title ? `${title} | SareeBazaar` : DEFAULT_TITLE;
+    const fullTitle = title ? `${title} | ${siteConfig.brand}` : DEFAULT_TITLE;
     const desc = (description || DEFAULT_DESC).replace(/\s+/g, ' ').trim().slice(0, 160);
     const url = SITE_URL + (path ?? window.location.pathname);
 
