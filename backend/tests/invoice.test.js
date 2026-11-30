@@ -26,6 +26,13 @@ describe('GST invoices', () => {
     expect(new Set(orders.map((o) => o.orderNumber)).size).toBe(3);
   });
 
+  it('continues order numbers after the highest existing one, even if some orders were deleted', async () => {
+    await Order.collection.insertMany([{ orderNumber: 'SB000007' }, { orderNumber: 'SB000050' }]); // 2 orders, highest 50
+    const { products } = await createCatalog({ prices: [1500] });
+    const { order } = await placeOrder(await createUser(), products);
+    expect(order.orderNumber).toBe('SB000051');
+  });
+
   it('shows CGST and SGST for same-state delivery and IGST otherwise, with escaped text', async () => {
     const { products, vendorUser } = await createCatalog({ prices: [2000] });
     await Order.db.model('Product').updateOne({ _id: products[0]._id }, { 'attributes.fabric': 'Cotton' });

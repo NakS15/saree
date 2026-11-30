@@ -88,10 +88,20 @@ orderSchema.methods.assignInvoiceNumber = async function () {
   return this.invoiceNumber;
 };
 
-// Order and invoice numbers come from atomic counters, so simultaneous checkouts never collide
+// Order and invoice numbers come from atomic counters, so simultaneous checkouts never collide.
+// The order counter starts after the highest existing number (not the count, which drops when orders are deleted).
+const highestOrderNumber = async () => {
+  const [last] = await mongoose.model('Order').aggregate([
+    { $match: { orderNumber: /^SB\d+$/ } },
+    { $project: { n: { $toInt: { $substrCP: ['$orderNumber', 2, 20] } } } },
+    { $sort: { n: -1 } }, { $limit: 1 },
+  ]);
+  return last?.n || 0;
+};
+
 orderSchema.pre('save', async function (next) {
   if (!this.orderNumber) {
-    const seq = await Counter.next('order', () => mongoose.model('Order').countDocuments());
+    const seq = await Counter.next('order', highestOrderNumber);
     this.orderNumber = `SB${String(seq).padStart(6, '0')}`;
   }
   if (this.isNew) await this.assignInvoiceNumber();
