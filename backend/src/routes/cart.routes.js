@@ -6,8 +6,12 @@ const Cart    = require('../models/Cart.model');
 const Product = require('../models/Product.model');
 const Coupon  = require('../models/Coupon.model');
 const ErrorResponse = require('../utils/errorResponse');
+const { priceAddons, addonKey, lineTotal } = require('../config/addons');
 
 const MAX_QTY = 10;
+const subtotalOf = (items) => items.reduce((s, i) => s + lineTotal(i), 0);
+// Stock is shared by every line of the same saree, whatever finishing was chosen
+const qtyInCart = (cart, productId) => cart.items.filter((i) => i.product.toString() === String(productId)).reduce((s, i) => s + i.quantity, 0);
 
 // GET /cart
 router.get('/', protect, async (req, res) => {
@@ -23,18 +27,20 @@ router.post('/add', protect, async (req, res, next) => {
 
   const product = await Product.findById(productId);
   if (!product || product.status !== 'active') return next(new ErrorResponse('Product not available', 400));
+  const { addons, addonPrice } = priceAddons(req.body.addons, product);
 
   let cart = await Cart.findOne({ user: req.user.id });
   if (!cart) cart = new Cart({ user: req.user.id, items: [] });
 
-  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color);
+  const key = addonKey(addons);
+  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color && addonKey(i.addons) === key);
   const newQty = (idx > -1 ? cart.items[idx].quantity : 0) + quantity;
-  if (newQty > MAX_QTY || product.stock < newQty) return next(new ErrorResponse('Insufficient stock', 400));
+  if (newQty > MAX_QTY || product.stock < qtyInCart(cart, productId) + quantity) return next(new ErrorResponse('Insufficient stock', 400));
 
   if (idx > -1) cart.items[idx].quantity = newQty;
-  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined });
+  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined, addons, addonPrice });
 
-  cart.subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  cart.subtotal = subtotalOf(cart.items);
   await cart.save();
   await cart.populate('items.product', 'name slug images price stock attributes');
   res.status(200).json({ success: true, data: cart });
@@ -55,15 +61,19 @@ router.post('/merge', protect, async (req, res, next) => {
     if (!Number.isInteger(quantity) || quantity < 1 || !mongoose.isValidObjectId(it?.productId)) continue;
     const product = await Product.findById(it.productId);
     if (!product || product.status !== 'active' || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
+    let priced;
+    try { priced = priceAddons(it.addons, product); } catch { priced = { addons: undefined, addonPrice: 0 }; }
 
-    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color);
-    const wanted = (idx > -1 ? cart.items[idx].quantity : 0) + quantity;
-    const allowed = Math.min(wanted, MAX_QTY, product.stock);
-    if (idx > -1) cart.items[idx].quantity = allowed;
-    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color });
+    const key = addonKey(priced.addons);
+    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color && addonKey(i.addons) === key);
+    const room = Math.max(0, product.stock - qtyInCart(cart, it.productId));
+    const allowed = Math.min(quantity, room, MAX_QTY - (idx > -1 ? cart.items[idx].quantity : 0));
+    if (allowed < 1) continue;
+    if (idx > -1) cart.items[idx].quantity += allowed;
+    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color, ...priced });
   }
 
-  cart.subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  cart.subtotal = subtotalOf(cart.items);
   await cart.save();
   await cart.populate('items.product', 'name slug images price stock attributes vendor');
   res.status(200).json({ success: true, data: cart, skipped });
@@ -82,12 +92,13 @@ router.put('/:itemId', protect, async (req, res, next) => {
   if (quantity <= 0) cart.items.pull({ _id: req.params.itemId });
   else {
     const product = await Product.findById(item.product);
-    if (!product || product.stock < quantity) return next(new ErrorResponse('Insufficient stock', 400));
+    if (!product || product.stock < qtyInCart(cart, item.product) - item.quantity + quantity) return next(new ErrorResponse('Insufficient stock', 400));
     item.quantity = quantity;
   }
 
-  cart.subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  cart.subtotal = subtotalOf(cart.items);
   await cart.save();
+  await cart.populate('items.product', 'name slug images price stock attributes vendor');
   res.status(200).json({ success: true, data: cart });
 });
 
@@ -96,8 +107,9 @@ router.delete('/:itemId', protect, async (req, res, next) => {
   const cart = await Cart.findOne({ user: req.user.id });
   if (!cart) return next(new ErrorResponse('Cart not found', 404));
   cart.items.pull({ _id: req.params.itemId });
-  cart.subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  cart.subtotal = subtotalOf(cart.items);
   await cart.save();
+  await cart.populate('items.product', 'name slug images price stock attributes vendor');
   res.status(200).json({ success: true, data: cart });
 });
 

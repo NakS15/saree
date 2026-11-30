@@ -1,13 +1,14 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import { addonKey, unitPrice } from '../../utils/helpers';
 
 // Signed-out shoppers keep their cart in this browser; it is merged into their account when they sign in
 const GUEST_KEY = 'guestCart';
 const MAX_QTY = 10;
 const loadGuest = () => { try { return JSON.parse(localStorage.getItem(GUEST_KEY)) || []; } catch { return []; } };
 const saveGuest = (items) => localStorage.setItem(GUEST_KEY, JSON.stringify(items));
-const guestCart = (items) => ({ items, subtotal: items.reduce((s, i) => s + i.price * i.quantity, 0) });
+const guestCart = (items) => ({ items, subtotal: items.reduce((s, i) => s + unitPrice(i) * i.quantity, 0) });
 const isGuest = (getState) => !getState().auth.user;
 
 export const fetchCart = createAsyncThunk('cart/fetchCart', async (_, { getState }) => {
@@ -21,23 +22,25 @@ export const syncCartAfterSignIn = createAsyncThunk('cart/syncAfterSignIn', asyn
   const guestItems = loadGuest();
   if (!guestItems.length) return (await api.get('/cart')).data.data;
   const res = await api.post('/cart/merge', {
-    items: guestItems.map((i) => ({ productId: i.product._id, quantity: i.quantity, color: i.color })),
+    items: guestItems.map((i) => ({ productId: i.product._id, quantity: i.quantity, color: i.color, addons: i.addons })),
   });
   localStorage.removeItem(GUEST_KEY);
   if (res.data.skipped?.length) toast.info(`${res.data.skipped.join(', ')} is no longer available and was removed from your cart.`);
   return res.data.data;
 });
 
-export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, quantity = 1, color, product }, { getState, rejectWithValue }) => {
+export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, quantity = 1, color, product, addons, addonPrice = 0 }, { getState, rejectWithValue }) => {
   if (isGuest(getState)) {
     if (!product) return rejectWithValue('Please sign in to add this item');
     const items = loadGuest();
-    const idx = items.findIndex((i) => i.product._id === productId && i.color === color);
+    const key = addonKey(addons);
+    const idx = items.findIndex((i) => i.product._id === productId && i.color === color && addonKey(i.addons) === key);
     const qty = (idx > -1 ? items[idx].quantity : 0) + quantity;
-    if (qty > MAX_QTY || (typeof product.stock === 'number' && qty > product.stock)) return rejectWithValue('Not enough stock for that quantity');
+    const inCart = items.filter((i) => i.product._id === productId).reduce((s, i) => s + i.quantity, 0) + quantity;
+    if (qty > MAX_QTY || (typeof product.stock === 'number' && inCart > product.stock)) return rejectWithValue('Not enough stock for that quantity');
     if (idx > -1) items[idx].quantity = qty;
     else items.push({
-      _id: `guest-${Date.now()}`, quantity, price: product.price, color,
+      _id: `guest-${Date.now()}`, quantity, price: product.price, color, addons, addonPrice,
       product: { _id: product._id, name: product.name, slug: product.slug, price: product.price, stock: product.stock, images: product.images?.slice(0, 1), attributes: { fabric: product.attributes?.fabric } },
     });
     saveGuest(items);
@@ -45,7 +48,7 @@ export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, 
     return guestCart(items);
   }
   try {
-    const res = await api.post('/cart/add', { productId, quantity, color });
+    const res = await api.post('/cart/add', { productId, quantity, color, addons });
     toast.success('Added to cart!');
     return res.data.data;
   } catch (err) {

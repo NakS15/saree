@@ -16,6 +16,7 @@ const ErrorResponse = require('../utils/errorResponse');
 const sendEmail     = require('../utils/sendEmail');
 const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
+const { priceAddons, lineTotal } = require('../config/addons');
 
 const razorpay = razorpayConfigured
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
@@ -65,13 +66,16 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
   if (!live.length) throw new ErrorResponse('Cart is empty', 400);
   for (const i of live) {
     if (!Number.isInteger(i.quantity) || i.quantity < 1) throw new ErrorResponse('Invalid quantity in cart', 400);
-    if (i.product.stock < i.quantity) throw new ErrorResponse(`Insufficient stock for ${i.product.name}`, 409);
+    const wanted = live.filter((x) => String(x.product._id) === String(i.product._id)).reduce((s, x) => s + x.quantity, 0);
+    if (i.product.stock < wanted) throw new ErrorResponse(`Insufficient stock for ${i.product.name}`, 409);
   }
+  // Finishing services are re-priced from the current price list, like the sarees themselves
+  const priced = live.map((i) => ({ item: i, ...priceAddons(i.toObject().addons, i.product) }));
 
   const address = user.addresses.id(shippingAddressId);
   if (!address) throw new ErrorResponse('Shipping address not found', 400);
 
-  const subtotal       = live.reduce((s, i) => s + i.product.price * i.quantity, 0);
+  const subtotal       = priced.reduce((s, { item, addonPrice }) => s + (item.product.price + addonPrice) * item.quantity, 0);
   const shippingCharge = shippingOption === 'express' ? 199 : (subtotal >= 999 ? 0 : 99);
   const tax            = Math.round(subtotal * 0.05);
   let   discount       = 0;
@@ -93,7 +97,7 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
 
   const totalAmount = subtotal + shippingCharge + tax - discount;
 
-  const items = live.map((item) => ({
+  const items = priced.map(({ item, addons, addonPrice }) => ({
     product:  item.product._id,
     vendor:   item.product.vendor,
     name:     item.product.name,
@@ -101,6 +105,8 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
     price:    item.product.price,
     quantity: item.quantity,
     color:    item.color,
+    addons,
+    addonPrice,
   }));
 
   return { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items };
@@ -208,7 +214,7 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
     if (cart) {
       const bought = new Set(s.items.map((i) => String(i.product)));
       cart.items = cart.items.filter((ci) => !bought.has(String(ci.product)));
-      cart.subtotal = cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      cart.subtotal = cart.items.reduce((sum, i) => sum + lineTotal(i), 0);
       if (!cart.items.length) { cart.couponCode = null; cart.couponDiscount = 0; }
       await cart.save();
     }

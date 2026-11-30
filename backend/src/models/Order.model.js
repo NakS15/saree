@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { addonSchemaFields } = require('../config/addons');
 
 const orderItemSchema = new mongoose.Schema({
   product:  { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
@@ -8,6 +9,8 @@ const orderItemSchema = new mongoose.Schema({
   price:    { type: Number, required: true },
   quantity: { type: Number, required: true, min: 1 },
   color:    String,
+  addons:     addonSchemaFields,
+  addonPrice: { type: Number, default: 0 }, // per piece, on top of price
 }, { _id: false });
 
 const statusHistorySchema = new mongoose.Schema({

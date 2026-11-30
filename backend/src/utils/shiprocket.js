@@ -46,7 +46,7 @@ exports.createOrder = async (order, vendor) => {
     shipping_is_billing: true,
     order_items: order.items.map((i) => ({
       name: i.name, sku: i.product?.toString(), units: i.quantity,
-      selling_price: i.price, discount: 0, tax: '', hsn: 0,
+      selling_price: i.price + (i.addonPrice || 0), discount: 0, tax: '', hsn: 0,
     })),
     payment_method: order.paymentMethod === 'cod' ? 'COD' : 'Prepaid',
     sub_total: order.subtotal,

@@ -2,6 +2,21 @@
 export const formatPrice = (amount) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
+// ─── Saree finishing add-ons ───
+// Price of one piece including its finishing (fall & pico, blouse stitching, gift wrap)
+export const unitPrice = (item) => (item.price || 0) + (item.addonPrice || 0);
+
+export const describeAddons = (a) => {
+  if (!a) return [];
+  const out = [];
+  if (a.fallPico) out.push('Fall & pico');
+  if (a.blouseStitching) out.push(`Blouse stitching (size ${a.blouseSize}${a.blouseNotes ? `, ${a.blouseNotes}` : ''})`);
+  if (a.giftWrap) out.push(a.giftMessage ? `Gift wrap: “${a.giftMessage}”` : 'Gift wrap');
+  return out;
+};
+
+export const addonKey = (a = {}) => [a.fallPico ? 1 : 0, a.blouseStitching ? `${a.blouseSize}:${a.blouseNotes || ''}` : '', a.giftWrap ? a.giftMessage || '' : ''].join('|');
+
 export const discountPercent = (price, compareAtPrice) => {
   if (!compareAtPrice || compareAtPrice <= price) return 0;
   return Math.round(((compareAtPrice - price) / compareAtPrice) * 100);

@@ -4,7 +4,7 @@ import { TruckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { orderService, paymentService } from '../services';
 import { toast } from 'react-toastify';
 import siteConfig from '../config/siteConfig';
-import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig } from '../utils/helpers';
+import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig, unitPrice, describeAddons } from '../utils/helpers';
 
 const STATUS_STEPS = ['placed','confirmed','processing','shipped','out_for_delivery','delivered'];
 
@@ -106,9 +106,10 @@ export default function OrderDetailPage() {
                   <div className="flex-1">
                     <p className="font-medium text-gray-800">{item.name}</p>
                     {item.color && <p className="text-xs text-gray-500 mt-0.5">Color: {item.color}</p>}
-                    <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity} × {formatPrice(item.price)}</p>
+                    {describeAddons(item.addons).map((t) => <p key={t} className="text-xs text-gray-500">+ {t}</p>)}
+                    <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity} × {formatPrice(unitPrice(item))}</p>
                   </div>
-                  <p className="font-bold text-gray-900 shrink-0">{formatPrice(item.price * item.quantity)}</p>
+                  <p className="font-bold text-gray-900 shrink-0">{formatPrice(unitPrice(item) * item.quantity)}</p>
                 </div>
               ))}
             </div>
