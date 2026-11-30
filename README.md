@@ -194,6 +194,8 @@ REACT_APP_RAZORPAY_KEY_ID=
   configure the Razorpay webhook to point at
   `<backend-url>/api/v1/payments/webhook/razorpay`.
 
+> **Setting up the live shop?** Follow the **Complete Setup Guide (step by step)** further down: every service, which plan to pick, and where to paste each value.
+
 ---
 
 ## ✦ Connect & Socials
@@ -232,168 +234,253 @@ saree/
 
 ---
 
-## 📋 What's Done vs What's Left
+## 🧭 Complete Setup Guide (step by step)
 
-### ✅ Already Written (Code Complete)
-- Full Express REST API (auth, products, orders, payments, cart, wishlist, reviews, admin, vendor)
-- All Mongoose models (User, Vendor, Product, Order, Cart, Wishlist, Review, Category, Coupon)
-- Full React frontend (all pages, Redux, routing, Tailwind UI)
-- JWT auth + refresh tokens + Google OAuth + Phone OTP flows
-- Razorpay + COD payment controllers
-- Shiprocket shipping integration
-- Cloudinary image upload (with local disk fallback)
-- Admin + Vendor dashboards
-- i18n (English + Hindi)
+Follow the steps **in order**; each one says which link to open, which plan to pick and why, what you get, and exactly where to paste it.
+The site already works without most of them: each feature stays switched off until its value is pasted in.
 
-### ⏳ What YOU Need to Provide (External Services)
-| Service | Required? | Cost | Where to Sign Up |
-|---|---|---|---|
-| MongoDB Atlas | ✅ Yes (for prod) | Free tier available | atlas.mongodb.com |
-| Cloudinary | For images | Free tier (25GB) | cloudinary.com |
-| Razorpay | For online payments | Free (pay per txn) | razorpay.com |
-| Gmail App Password | For emails | Free | myaccount.google.com |
-| Twilio | For OTP SMS | Pay per SMS | twilio.com |
-| Shiprocket | For shipping | Free to start | shiprocket.in |
-| Render / Railway | For hosting backend | Free tier available | render.com |
-| Vercel / Netlify | For hosting frontend | Free | vercel.com |
+**Your two Render services** (dashboard.render.com):
+- Backend (the API): `sareebazaar-backend` → https://sareebazaar-backend.onrender.com
+- Frontend (the shop): `sareebazaar-frontend` → https://sareebazaar-frontend.onrender.com
 
----
+In the steps below, `<backend>` means the backend address (later `https://api.yourdomain.com`) and `<site>` the shop address (later `https://www.yourdomain.com`).
 
-## 🚀 Phase-by-Phase Plan
+### Before you start (10 minutes, once)
 
----
+1. **Password manager.** Install Bitwarden (bitwarden.com, Free plan is enough). Every key, secret and password below goes **only** there and into Render, never into chats, emails, screenshots or GitHub.
+2. **One business Google account** (e.g. `yourbrand.business@gmail.com`) for Google Analytics, Ads, Merchant Center and Search Console, so they all link together. Turn on 2-Step Verification in it (myaccount.google.com → Security).
+3. **A personal Facebook account** that will own the Meta business (Meta requires one). Turn on two-factor authentication in it.
+4. Turn on two-factor sign-in on GitHub, Render, MongoDB Atlas and Cloudflare as you create or use them.
 
-### PHASE 1 — Run Locally (Right Now, FREE, ~30 mins)
-*No external accounts needed. Just MongoDB locally.*
+### How to paste a value into Render (you will do this many times)
 
-**1. Install MongoDB locally**
-```bash
-# macOS
-brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community
-# Windows: download installer from mongodb.com/try/download/community
-```
+**Backend value** (anything in this guide marked *Backend*):
+1. dashboard.render.com → click **sareebazaar-backend** → left menu **Environment**.
+2. **+ Add Environment Variable** → *Key* = the name exactly as written here (e.g. `SMTP_HOST`), *Value* = the value. No quotes, no spaces at either end.
+3. **Save, rebuild, and deploy** (or *Save changes*). The backend restarts in 2–3 minutes. Done.
 
-**2. Copy env and fill ONLY these 3 fields**
-```bash
-cd /Users/bti-000793/Downloads/saree/backend
-cp .env.example .env
-```
-Open `backend/.env` — the JWT secrets already have placeholder values that work locally. You only need to verify:
-```
-NODE_ENV=development
-PORT=5000
-MONGO_URI=mongodb://localhost:27017/sareebazaar   ← works as-is with local MongoDB
-```
-Everything else (Cloudinary, Razorpay, etc.) is optional for Phase 1.
+**Frontend value** (anything marked *Frontend*, always starts with `REACT_APP_`):
+1. dashboard.render.com → **sareebazaar-frontend** → **Environment** → add the key and value → **Save changes**.
+2. Then top right **Manual Deploy → Clear build cache & deploy**. Frontend values are baked in when the site is built, so this step is required every time.
 
-**3. Install and run**
-```bash
-# Terminal 1 — Backend
-cd backend
-npm install
-npm run seed     # creates admin/vendor/customer accounts + sample products
-npm run dev      # → http://localhost:5000
-
-# Terminal 2 — Frontend
-cd frontend
-npm install
-npm start        # → http://localhost:3000
-```
-
-**4. Test it works**
-- Open http://localhost:3000
-- Login: `admin@sareebazaar.com` / `Admin@1234`
-- Browse products, add to cart — COD checkout works without Razorpay
+> Never put a *secret* (anything called secret, token, password or key-secret) in a frontend value: everything in the frontend is visible to visitors. This guide always says which side a value goes to.
 
 ---
 
-### PHASE 2 — Add Images (FREE, ~15 mins)
-*So product images can be uploaded and stored*
+### Step 1 — Hosting: keep the backend awake (Render) · ~US$7/month
 
-1. Sign up at **cloudinary.com** (free, no credit card)
-2. Go to Dashboard → copy `Cloud Name`, `API Key`, `API Secret`
-3. Add to `backend/.env`:
+- **Why:** the free backend sleeps after 15 minutes without visitors. The first customer then waits ~1 minute, and drops, reminder emails and payment webhooks can be late or missed.
+- **Do:** dashboard.render.com → **sareebazaar-backend** → **Settings** → *Instance Type* → **Starter** → Save. Add a card under **Account → Billing** if asked.
+- **Plan choice:** **Starter** is enough for a single-designer shop. Move to *Standard* only if Render's **Metrics** tab shows memory near the limit. The frontend stays on the **free Static Site** plan (it never sleeps).
+
+### Step 2 — Database backups (MongoDB Atlas) · from ~US$10/month
+
+- **Why:** the free M0 database has **no backups** and pauses after long inactivity (this already caused one outage). Orders and invoices must not be lost.
+- **Do:** cloud.mongodb.com → your project → **Clusters** → **Edit configuration** (or *Upgrade*) → choose the cheapest paid tier that shows **backups** (*Flex* at the time of writing; *M10 Dedicated* when you outgrow it) → keep the same cloud region → confirm. Your connection string does not change, so nothing to paste.
+- **Then:** **Backup** in the left menu → check snapshots are on. Once, restore a snapshot into a temporary cluster to prove it works, then delete the temporary one.
+- **Security check:** **Network Access** must list `0.0.0.0/0` (Render has no fixed address) and **Database Access** must have one user with a long random password.
+
+### Step 3 — Your own domain + Cloudflare · ~₹800–1,500/year
+
+- **Buy the domain:** a `.com` at **Cloudflare Registrar** (dash.cloudflare.com → *Domain Registration → Register Domains*, sold at cost). For a `.in`, buy at any Indian registrar (e.g. GoDaddy, Hostinger, Namecheap), then add it to Cloudflare (**Add a site** → **Free** plan) and change the nameservers at the registrar to the two Cloudflare shows. Nameserver changes take up to 24 hours.
+- **Point the domain at Render:**
+  1. Render → **sareebazaar-frontend** → **Settings → Custom Domains → + Add** → `www.yourdomain.com`. Render shows the DNS records to create; leave the page open.
+  2. Cloudflare → your domain → **DNS → Records → + Add record** → create exactly what Render shows (usually *CNAME* `www` → `sareebazaar-frontend.onrender.com`). Set **Proxy status = DNS only** (grey cloud) for every Render record: Render provides the HTTPS certificate itself and this avoids the proxy problems described in Launch Checklist F.
+  3. Back in Render press **Verify**. Do the same for the root domain `yourdomain.com` (Render redirects it to `www`).
+  4. Render → **sareebazaar-backend** → **Custom Domains** → add `api.yourdomain.com` → Cloudflare CNAME `api` → `sareebazaar-backend.onrender.com`, **DNS only** → Verify.
+- **Paste the new addresses** (then redeploy both):
+
+  | Key | Side | Value |
+  |---|---|---|
+  | `CLIENT_URL` | Backend | `https://www.yourdomain.com` (no slash at the end) |
+  | `SITE_URL` | Backend | `https://www.yourdomain.com` |
+  | `REACT_APP_API_URL` | Frontend | `https://api.yourdomain.com/api/v1` (must end in `/api/v1`) |
+  | `REACT_APP_SITE_URL` | Frontend | `https://www.yourdomain.com` |
+
+- **Also:** in GitHub edit `frontend/public/robots.txt` so the `Sitemap:` line uses the new address; in Razorpay update the webhook URL (Step 5) to `https://api.yourdomain.com/api/v1/payments/webhook/razorpay`.
+- **Receive email at your domain for free:** Cloudflare → your domain → **Email → Email Routing → Get started** → create `hello@yourdomain.com` (and `grievance@`) forwarding to your Gmail → add the records it offers.
+- **Check:** open `https://www.yourdomain.com`, sign in, add to cart. If products don't load, `REACT_APP_API_URL` is wrong or the frontend wasn't rebuilt.
+
+### Step 4 — Email that reaches inboxes (Brevo) · free up to 300 emails/day
+
+- **Why:** order confirmations, password resets, verification codes, drop launches and reminders. A Gmail app password works for testing but often lands in spam and is limited; Brevo sends from your own domain.
+- **Plan:** **Free** (300/day) to start. Move to **Starter** when a drop's waitlist plus daily orders gets near 300 emails a day.
+- **Do:**
+  1. brevo.com → **Sign up free** → confirm your email and fill in the company profile.
+  2. **Settings → Senders, Domains & Dedicated IPs → Domains → Add a domain** → `yourdomain.com` → it shows 3–4 DNS records (TXT for the Brevo code, DKIM, DMARC). Add each in **Cloudflare → DNS → Records** exactly as shown → back in Brevo **Verify/Authenticate**.
+  3. **Senders → Add a sender** → `hello@yourdomain.com`, name = your brand.
+  4. Top right menu → **SMTP & API → SMTP tab → Generate a new SMTP key** → name it "website" → copy the key (shown once) into Bitwarden. Note the **Login** shown on the same page (looks like `xxxxxx@smtp-brevo.com`).
+- **Paste (Backend):**
+
+  | Key | Value |
+  |---|---|
+  | `SMTP_HOST` | `smtp-relay.brevo.com` |
+  | `SMTP_PORT` | `587` |
+  | `SMTP_EMAIL` | the **Login** from the SMTP page (not your own email) |
+  | `SMTP_PASSWORD` | the SMTP key |
+  | `FROM_EMAIL` | `hello@yourdomain.com` |
+  | `FROM_NAME` | your brand name |
+
+- **Check:** on the site use **Forgot password** with your own account; the email should arrive within a minute and not in spam.
+
+### Step 5 — Online payments (Razorpay) · no monthly fee, a % per payment
+
+- **Plan:** **Standard** (no setup or monthly fee; see razorpay.com/pricing for the current % on UPI and cards). Ask for lower rates only once you have steady volume.
+- **Create and activate:**
+  1. dashboard.razorpay.com → **Sign up** with the business email → choose your business type (*Individual/Proprietorship* if you are not a company).
+  2. **Activation form**: business PAN, owner PAN and Aadhaar, the bank account that receives money, GSTIN if registered, and the website `https://www.yourdomain.com`. Razorpay checks that Terms, Privacy, Refund, Shipping and Contact pages exist; they do (fill in `frontend/src/config/siteConfig.js` first, see Step 8). Approval usually takes 2–5 working days.
+- **Test first (works before activation):** switch the dashboard to **Test Mode** (toggle at the top).
+  1. **Account & Settings → API Keys → Generate Key** → copy **Key Id** and **Key Secret** (the secret is shown once) into Bitwarden.
+  2. **Account & Settings → Webhooks → + Add New Webhook** → *Webhook URL* `<backend>/api/v1/payments/webhook/razorpay` → *Secret*: make one on your Mac with `openssl rand -hex 32` in Terminal, copy it into Bitwarden and here → *Alert email* yours → tick **payment.captured** and **order.paid** → **Create Webhook**.
+  3. **Paste:**
+
+     | Key | Side | Value |
+     |---|---|---|
+     | `RAZORPAY_KEY_ID` | Backend | Key Id (`rzp_test_…`) |
+     | `RAZORPAY_KEY_SECRET` | Backend | Key Secret |
+     | `RAZORPAY_WEBHOOK_SECRET` | Backend | the webhook secret you made |
+     | `REACT_APP_RAZORPAY_KEY_ID` | Frontend | the same Key Id (never the secret) |
+
+  4. **Check:** buy something on the site with card `4111 1111 1111 1111`, any future expiry, any CVV (or UPI ID `success@razorpay`). The order should appear in My Orders and the Razorpay webhook page should show a green delivery.
+- **Go live (after activation):** switch to **Live Mode** and repeat steps 1–3 there (live keys start with `rzp_live_`, and live mode needs its **own** webhook). Replace the four values in Render, then place one real small order and refund it in Razorpay (**Transactions → Payments** → the payment → **Issue Refund**), and cancel that order in admin.
+
+### Step 6 — Product photos (Cloudinary) · free
+
+- **Plan:** **Free** (25 monthly credits ≈ tens of thousands of product photo views); upgrade only if Cloudinary emails you about limits.
+- **Do:** cloudinary.com → **Sign up for free** → after sign-in open **Dashboard** (Programmable Media) → *Product Environment Credentials* → copy **Cloud Name**, **API Key**, **API Secret**.
+- **Paste (Backend):** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+- **Check:** as the designer, add a product with a photo; it should show on the product page and in Cloudinary → *Media Library*.
+
+### Step 7 — Shipping (Shiprocket) · pay per shipment
+
+- **Plan:** the free plan (you only pay for each shipment from a prepaid wallet).
+- **Do:**
+  1. app.shiprocket.in → **Sign up** → complete KYC → **Recharge** the wallet (₹500 is enough to start).
+  2. **Settings → Pickup Addresses → Add** your studio address. In **Nickname / Pickup location name** type **exactly** the shop name the designer uses in *Seller dashboard → Settings → Business name* (the site sends that name as the pickup location).
+  3. **Settings → API → Configure → Create an API User** → use a *different* email from your login (e.g. `yourname+api@gmail.com`) and a new password.
+- **Paste (Backend):** `SHIPROCKET_EMAIL` = that API email, `SHIPROCKET_PASSWORD` = its password, `SHIPROCKET_BASE_URL` = `https://apiv2.shiprocket.in/v1/external`.
+- **Check:** on a test order, mark it shipped from the seller dashboard; a shipment should appear in Shiprocket → *Orders*.
+
+### Step 8 — Business details and GST invoices · free
+
+1. **Website details:** on github.com/NakS15/saree open `frontend/src/config/siteConfig.js` → pencil icon (Edit) → replace every `[bracketed]` value (designer name, legal name, support email and phone, address, GSTIN, grievance officer, city) and add your Instagram/Facebook links → **Commit changes**. This redeploys the site and fills the legal pages.
+2. **Invoice details (Backend):** `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS` (one line), `BUSINESS_STATE` (e.g. `Maharashtra`, spelled like the customer address state), `BUSINESS_GSTIN`.
+3. **Ask your CA** to confirm `GST_RATE` (default 5) and the HSN codes in Launch Checklist G, and how discounts, points, gift wrap and shipping are taxed.
+4. **Check:** open any order → **Download GST invoice**.
+
+### Step 9 — Lock down accounts · free
+
+1. **Real admin and designer accounts**: run the two commands in the *Operations Cheat Sheet* (create-admin, create-designer) on your Mac; they ask for passwords privately.
+2. **Remove demo data**: the *remove-demo* command in the Cheat Sheet.
+3. **Two-factor sign-in**: sign in as the admin → **Profile → Security → Set up** → scan the QR with Google Authenticator / Microsoft Authenticator / 1Password → type the code → save the 8 recovery codes in Bitwarden. Repeat as the designer.
+4. **Make it compulsory (Backend):** `REQUIRE_2FA_ROLES` = `admin,vendor` (only after step 3, or you lock yourself out of the dashboards).
+5. **Bot protection (Cloudflare Turnstile, free):** dash.cloudflare.com → **Turnstile → Add widget** → name "shop", hostnames `yourdomain.com` and `sareebazaar-frontend.onrender.com`, mode **Managed** → **Create** → copy **Site Key** → *Frontend* `REACT_APP_TURNSTILE_SITE_KEY`; copy **Secret Key** → *Backend* `TURNSTILE_SECRET_KEY`. Check: the login page shows the small Cloudflare check.
+
+### Step 10 — Know when something breaks (Sentry + UptimeRobot) · free
+
+- **Sentry** (error reports): sentry.io → **Sign up** → **Developer (free)** plan (5,000 errors/month is plenty) →
+  1. **Create project** → platform **Express** (Node.js) → name `backend` → it shows a **DSN** (`https://…ingest.sentry.io/…`). Skip its install instructions; the code is already in place. *Backend* `SENTRY_DSN` = that DSN.
+  2. **Create project** → **React** → name `frontend` → *Frontend* `REACT_APP_SENTRY_DSN` = its DSN.
+  3. **Alerts → Create alert → Issues** → "a new issue is created" → email you.
+- **UptimeRobot** (tells you if the site is down): uptimerobot.com → **Free** plan → **+ New monitor** → *HTTP(s)* → URL `<backend>/health` → interval 5 minutes → your email → **Create**. Add a second monitor for `<site>`.
+
+### Step 11 — Show up on Google (Search Console + Bing) · free
+
+1. search.google.com/search-console (business Google account) → **Add property** → **Domain** → `yourdomain.com` → copy the TXT value → Cloudflare → **DNS → Add record** → Type **TXT**, Name `@`, Content = the value → Save → back in Search Console **Verify** (can take an hour).
+2. **Sitemaps** (left menu) → enter `<backend>/sitemap.xml` (or `<site>/sitemap.xml` if you set up the rewrite in Launch Checklist F) → **Submit**.
+3. bing.com/webmasters → sign in → **Import from Google Search Console**.
+
+### Step 12 — Free Google Shopping listings (Merchant Center) · free
+
+1. merchants.google.com (business Google account) → **Get started** → business name, country **India**, website `https://www.yourdomain.com`.
+2. **Verify the website**: choose **Add an HTML tag** → copy the `<meta name="google-site-verification" …>` line → on GitHub edit `frontend/public/index.html`, paste it on a new line just after `<head>` → **Commit changes** → wait for the site to redeploy (~3 min) → **Verify** in Merchant Center.
+3. **Products → Add products → Add products from a file → Enter a link to your file** → `<backend>/feeds/google-merchant.xml` → fetch **daily** → Save.
+4. **Settings → Shipping and returns**: shipping to India, delivery 5–7 days, free above ₹999 otherwise ₹99 (match `siteConfig.js`); returns within 7 days.
+5. **Check:** after 1–3 days **Products** shows them as approved; fix any warnings it lists.
+
+### Step 13 — Visitor statistics (Google Analytics 4) · free
+
+1. analytics.google.com → **Start measuring** → *Account name* = brand → *Property name* = website, time zone **India**, currency **Indian Rupee (INR)** → business details → objective **Drive online sales** → **Create**.
+2. *Choose a platform* → **Web** → URL `www.yourdomain.com`, stream name "Website" → **Create stream**. Copy the **Measurement ID** (`G-XXXXXXXXXX`). Skip the "install the tag" instructions; the site already has it.
+3. **Paste (Frontend):** `REACT_APP_GA_ID` → Clear build cache & deploy.
+4. **Admin → Data collection and modification → Data retention** → **14 months** → Save.
+5. **Check:** open the site in a private window, click **Accept all** on the cookie banner, then GA → **Reports → Realtime** shows 1 user.
+
+### Step 14 — Google Ads (only when you want to advertise) · you set the budget
+
+1. ads.google.com → **Start now** (business Google account). It pushes you to create a campaign: look for **Switch to Expert Mode** → **Create an account without a campaign**.
+2. Billing country **India**, time zone **India**, currency **INR** (**cannot be changed later**) → **Submit**. Add a payment method and your GSTIN under **Billing → Settings** so you get GST invoices.
+3. **Goals → Conversions → + New conversion action → Website** → enter your domain → **Add a conversion action manually** → category **Purchase**, name "Purchase", value **Use different values for each conversion** (default ₹1), count **Every** → **Done → Save and continue**.
+4. Choose **Install the tag yourself / Use Google tag manually** → in the event snippet find `send_to: 'AW-123456789/AbC-D_efG-h12_34-567'`: the part **before** the slash is the ID, the part **after** is the label.
+5. **Paste (Frontend):** `REACT_APP_GOOGLE_ADS_ID` = `AW-123456789`, `REACT_APP_GOOGLE_ADS_PURCHASE_LABEL` = `AbC-D_efG-h12_34-567` → Clear build cache & deploy.
+6. **Link accounts:** Google Ads → **Tools → Data manager / Linked accounts** → link **Google Analytics** and **Merchant Center** (accept the link inside Merchant Center too).
+7. **Check:** after the next real order the conversion action shows *Recording conversions* (can take up to a day).
+8. **Starting out:** a *Performance Max* or *Shopping* campaign using the Merchant Center feed, a small daily budget, and judge it after 2 weeks with **Sales by Source** on the admin dashboard.
+
+### Step 15 — Instagram and Facebook ads (Meta) · you set the budget
+
+1. **Business portfolio:** business.facebook.com → **Create account** → business name, your name, business email → confirm. Then **Settings → Accounts** → add your **Facebook Page** and **Instagram account**.
+2. **Verify your domain:** **Settings → Brand safety and suitability → Domains → Add** → `yourdomain.com` → choose **DNS TXT record** → add it in Cloudflare like Step 11 → **Verify**.
+3. **Pixel:** business.facebook.com/events_manager → **Connect data → Web** → name "Website" → enter your site → when it offers partner/manual setup choose **Meta Pixel → set up manually** but don't install code. Copy the **Dataset/Pixel ID** (a long number).
+   - *Frontend* `REACT_APP_META_PIXEL_ID` = that number (Clear build cache & deploy).
+   - *Backend* `META_PIXEL_ID` = the same number.
+4. **Conversions API token:** Events Manager → your pixel → **Settings** → *Conversions API* → **Set up manually → Generate access token** → copy it → *Backend* `META_CAPI_TOKEN`.
+5. **Test it:** Events Manager → **Test events** tab → copy the test code (like `TEST12345`) → *Backend* `META_CAPI_TEST_CODE` = it → in a private window accept cookies and place a cash-on-delivery order → the Test events tab should show **Purchase** from *Browser* and *Server* marked as deduplicated → cancel the test order in admin and **delete** `META_CAPI_TEST_CODE`.
+6. **Product catalogue (for ads that show the exact sarees people viewed):** business.facebook.com/commerce → **Add catalogue** → **E-commerce** → *Upload product info* → **Create** → **Data sources → Add items → Data feed → Scheduled feed** → URL `<backend>/feeds/google-merchant.xml`, daily, currency **INR** → **Upload**. Then catalogue **Settings/Events → Connect tracking** → choose your pixel.
+7. **Starting out:** Ads Manager → **Create → Sales** campaign → *Advantage+ catalogue ads* for retargeting viewers, plus normal reels/photo ads for new people. Tag the website link in every ad (see "Tag every link" below).
+
+Meta renames its menus often: if a button name differs, type the bold words into the help/search box in Business Suite.
+
+### Step 16 — Optional extras
+
+- **WhatsApp order updates:** follow the WhatsApp item in Launch Checklist G (needs a Meta business portfolio from Step 15).
+- **Phone sign-in by SMS:** leave off. Sending OTP SMS in India needs DLT registration with a telecom operator, which is slow and only worth it at scale.
+
+### Tag every link you share
+
+So Admin → Dashboard → **Sales by Source** shows what actually sells, add tags to links you post (bio link, ads, WhatsApp broadcasts, influencer posts):
+
 ```
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
+https://www.yourdomain.com/drops/diwali?utm_source=instagram&utm_medium=paid_social&utm_campaign=diwali-drop
 ```
-4. Restart backend — image uploads now go to cloud instead of local disk
+- `utm_source` = where: `instagram`, `facebook`, `google`, `whatsapp`, `newsletter`, `influencer-name`
+- `utm_medium` = how: `social` (free post), `paid_social` (ad), `cpc` (Google ad), `email`, `referral`
+- `utm_campaign` = which promotion: `diwali-drop`, `wedding-edit`; lowercase, no spaces
 
----
+### Final check before announcing
 
-### PHASE 3 — Add Email (FREE with Gmail, ~10 mins)
-*So order confirmations, password resets work*
+- [ ] Sign up as a new customer with a fresh email → verification email arrives.
+- [ ] Buy with Razorpay (live) and with Cash on Delivery → confirmation emails arrive, orders show in admin and seller dashboards, invoices download.
+- [ ] Ship one order through Shiprocket → tracking appears on the order page.
+- [ ] Refund the live test order in Razorpay (Transactions → Payments → Issue Refund) → money returns to the card/UPI.
+- [ ] Open the site on a phone over mobile data → pages load quickly, no sideways scrolling.
+- [ ] Sentry and UptimeRobot have your email; GitHub → **Actions** shows the latest run green.
 
-1. Go to **myaccount.google.com** → Security → 2-Step Verification → App Passwords
-2. Generate an App Password (select "Mail")
-3. Add to `backend/.env`:
-```
-SMTP_EMAIL=your_gmail@gmail.com
-SMTP_PASSWORD=xxxx xxxx xxxx xxxx    ← the 16-char app password (no spaces)
-FROM_EMAIL=your_gmail@gmail.com
-FROM_NAME=SareeBazaar
-```
+### Where every value goes (summary)
 
----
-
-### PHASE 4 — Add Razorpay (FREE account, ~20 mins)
-*For real UPI/card payments. Test mode is free.*
-
-1. Sign up at **razorpay.com** (free, use test mode first)
-2. Go to Settings → API Keys → Generate Test Key
-3. Add to `backend/.env`:
-```
-RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
-RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxx
-RAZORPAY_WEBHOOK_SECRET=any_random_string_you_choose
-```
-4. Add to `frontend/.env.local` (create this file):
-```
-REACT_APP_API_URL=http://localhost:5000/api/v1
-REACT_APP_RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
-```
-> ⚠️ Test mode uses test cards. Switch to Live keys only when ready to accept real money.
-
----
-
-### PHASE 5 — Deploy to the Internet (~1 hour)
-
-#### 5a. Deploy Backend to Render (free tier)
-1. Push code to GitHub
-2. Go to **render.com** → New → Web Service → connect your repo
-3. Set:
-   - Root directory: `backend`
-   - Build command: `npm install`
-   - Start command: `npm start`
-4. Add all your `.env` variables in Render's Environment tab
-5. Your API will be at: `https://your-app.onrender.com`
-
-#### 5b. Deploy Frontend to Vercel (free)
-1. Go to **vercel.com** → New Project → import your repo
-2. Set:
-   - Root directory: `frontend`
-   - Build command: `npm run build`
-3. Add environment variable:
-   - `REACT_APP_API_URL` = `https://your-app.onrender.com/api/v1`
-4. Your site will be at: `https://your-app.vercel.app`
-
-#### 5c. Switch MongoDB to Atlas (free 512MB)
-1. Sign up at **atlas.mongodb.com**
-2. Create free M0 cluster → Connect → copy connection string
-3. Update `MONGO_URI` in Render environment variables
-
----
-
-### PHASE 6 — Optional Add-Ons (When You Need Them)
-
-| Feature | Service | When to add |
+| Service | Key | Side |
 |---|---|---|
-| SMS / OTP login | Twilio | When you want phone login |
-| Shipping labels | Shiprocket | When you start fulfilling orders |
-| Google login | Google Cloud Console | Nice-to-have social login |
-| Custom domain | Any registrar | When going live publicly |
-| Razorpay Live Mode | Razorpay KYC | When accepting real money |
+| Domain | `CLIENT_URL`, `SITE_URL` | Backend |
+| Domain | `REACT_APP_API_URL`, `REACT_APP_SITE_URL` | Frontend |
+| Brevo | `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD`, `FROM_EMAIL`, `FROM_NAME` | Backend |
+| Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Backend |
+| Razorpay | `REACT_APP_RAZORPAY_KEY_ID` | Frontend |
+| Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Backend |
+| Shiprocket | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_BASE_URL` | Backend |
+| Invoices | `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS`, `BUSINESS_STATE`, `BUSINESS_GSTIN` (`GST_RATE`, `DEFAULT_HSN` optional) | Backend |
+| Two-factor | `REQUIRE_2FA_ROLES` | Backend |
+| Turnstile | `TURNSTILE_SECRET_KEY` | Backend |
+| Turnstile | `REACT_APP_TURNSTILE_SITE_KEY` | Frontend |
+| Sentry | `SENTRY_DSN` | Backend |
+| Sentry | `REACT_APP_SENTRY_DSN` | Frontend |
+| Google Analytics | `REACT_APP_GA_ID` | Frontend |
+| Google Ads | `REACT_APP_GOOGLE_ADS_ID`, `REACT_APP_GOOGLE_ADS_PURCHASE_LABEL` | Frontend |
+| Meta | `REACT_APP_META_PIXEL_ID` | Frontend |
+| Meta | `META_PIXEL_ID`, `META_CAPI_TOKEN` (`META_CAPI_TEST_CODE` only while testing) | Backend |
+| WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Backend |
+| WhatsApp | `REACT_APP_WHATSAPP` = `true` | Frontend |
+
+**Rough running cost:** Render Starter ~US$7/month + Atlas paid tier from ~US$10/month + domain ~₹1,000/year. Everything else above is free, plus Razorpay's % per payment, Shiprocket per shipment and whatever ad budget you choose. Prices change; check each site's pricing page.
 
 ---
 
