@@ -19,7 +19,7 @@ router.get('/tree', async (req, res) => {
 
 router.get('/:slug', async (req, res, next) => {
   const cat = await Category.findOne({ slug: req.params.slug, isActive: true });
-  if (!cat) return next(require('../utils/errorResponse')('Category not found', 404));
+  if (!cat) return next(new (require('../utils/errorResponse'))('Category not found', 404));
   res.status(200).json({ success: true, data: cat });
 });
 

@@ -7,10 +7,10 @@ const { protect } = require('../middleware/auth.middleware');
 router.post('/validate', protect, async (req, res, next) => {
   const { code, orderAmount } = req.body;
   const coupon = await Coupon.findOne({ code: code?.toUpperCase() });
-  if (!coupon) return next(require('../utils/errorResponse')('Invalid coupon code', 400));
+  if (!coupon) return next(new (require('../utils/errorResponse'))('Invalid coupon code', 400));
 
   const result = coupon.isValid(req.user.id, orderAmount);
-  if (!result.valid) return next(require('../utils/errorResponse')(result.message, 400));
+  if (!result.valid) return next(new (require('../utils/errorResponse'))(result.message, 400));
 
   let discount = 0;
   if (coupon.type === 'percentage') discount = Math.min((coupon.value / 100) * orderAmount, coupon.maxDiscountAmount || Infinity);

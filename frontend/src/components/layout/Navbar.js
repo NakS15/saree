@@ -33,15 +33,15 @@ export default function Navbar() {
   const handleLogout = () => { dispatch(logout()); navigate('/'); };
 
   return (
+    <>
+    <div className="bg-ink text-ivory/80 text-center text-[10px] font-medium uppercase tracking-[0.3em] py-2.5">
+      Complimentary shipping on orders above ₹999
+    </div>
+    {/* Fixed height: a header that resizes on scroll changes the page height and makes short pages flicker */}
     <header className={`sticky top-0 z-50 bg-ivory/95 backdrop-blur transition-shadow duration-300 ${scrolled ? 'shadow-lg' : ''} border-b border-gray-200`}>
-      {/* Top bar */}
-      <div className={`bg-ink text-ivory/80 text-center text-[10px] font-medium uppercase tracking-[0.3em] overflow-hidden transition-all duration-300 ${scrolled ? 'max-h-0 py-0' : 'max-h-12 py-2.5'}`}>
-        Complimentary shipping on orders above ₹999
-      </div>
-
       {/* Main nav */}
       <div className="page-container">
-        <div className={`grid grid-cols-[1fr_auto_1fr] items-center h-16 transition-all duration-300 ${scrolled ? 'md:h-16' : 'md:h-24'}`}>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center h-16 md:h-24">
           {/* Search - desktop */}
           <div className="hidden md:flex">
             <button
@@ -66,7 +66,7 @@ export default function Navbar() {
             <span className="block font-serif text-lg sm:text-2xl md:text-[2rem] font-medium uppercase tracking-[0.2em] sm:tracking-[0.32em] text-ink leading-none pl-[0.2em] sm:pl-[0.32em]">
               Saree<span className="text-gold-600">Bazaar</span>
             </span>
-            <span className={`mt-2 text-[9px] font-medium uppercase tracking-[0.42em] text-gray-500 pl-[0.42em] ${scrolled ? 'hidden' : 'hidden md:block'}`}>
+            <span className="hidden md:block mt-2 text-[9px] font-medium uppercase tracking-[0.42em] text-gray-500 pl-[0.42em]">
               Heritage Weaves &amp; Couture
             </span>
           </Link>
@@ -203,5 +203,6 @@ export default function Navbar() {
         )}
       </AnimatePresence>
     </header>
+    </>
   );
 }

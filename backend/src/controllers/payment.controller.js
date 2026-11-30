@@ -23,6 +23,14 @@ const razorpay = razorpayConfigured
 
 const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const COD_FEE = 49;
+
+// Razorpay errors carry their own HTTP status (even 401), which the app would mistake for an expired session
+const viaRazorpay = async (call) => {
+  try { return await call(); } catch (e) {
+    logger.error(`Razorpay call failed: ${e?.error?.description || e?.message}`);
+    throw new ErrorResponse('The payment provider could not process this. Please try again, or use Cash on Delivery.', 502);
+  }
+};
 const COD_NEW_ACCOUNT_LIMIT = parseInt(process.env.COD_NEW_ACCOUNT_LIMIT) || 5000;
 const OPEN_STATUSES = ['placed', 'confirmed', 'processing', 'shipped', 'out_for_delivery'];
 
@@ -105,12 +113,12 @@ exports.createRazorpayOrder = async (req, res, next) => {
   const { totalAmount, items, subtotal, shippingCharge, tax, discount, couponDoc, address } =
     await buildOrder(req.user.id, { shippingAddressId, shippingOption, couponCode });
 
-  const rzpOrder = await razorpay.orders.create({
+  const rzpOrder = await viaRazorpay(() => razorpay.orders.create({
     amount:   Math.round(totalAmount * 100), // paise
     currency: 'INR',
     receipt:  `rcpt_${Date.now()}`,
     notes:    { userId: req.user.id },
-  });
+  }));
 
   // Remember exactly what was priced, so the order can be created even if the browser never reports back
   await PendingPayment.create({
@@ -315,7 +323,7 @@ exports.approveRefund = async (req, res, next) => {
 
   if (order.payment?.razorpayPaymentId) {
     if (!razorpay) return next(new ErrorResponse('Razorpay is not configured', 503));
-    await razorpay.payments.refund(order.payment.razorpayPaymentId, { amount: Math.round(order.totalAmount * 100) });
+    await viaRazorpay(() => razorpay.payments.refund(order.payment.razorpayPaymentId, { amount: Math.round(order.totalAmount * 100) }));
     order.paymentStatus = 'refunded';
   }
 

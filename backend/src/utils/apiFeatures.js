@@ -70,8 +70,9 @@ class APIFeatures {
     Object.keys(queryObj).forEach((k) => { if (!FILTERABLE.has(k)) delete queryObj[k]; });
 
     // MongoDB operators ($gt, $gte, etc.)
+    // Only bare operator keys from the query string (price[gte]=1) get a $; ones set above already have it
     let str = JSON.stringify(queryObj);
-    str = str.replace(/\b(gt|gte|lt|lte|in|nin)\b/g, (m) => `$${m}`);
+    str = str.replace(/"(gt|gte|lt|lte|in|nin)":/g, (m, op) => `"$${op}":`);
     const parsed = JSON.parse(str);
 
     this.filterQuery = parsed;
