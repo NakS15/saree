@@ -1,4 +1,6 @@
 require('dotenv').config();
+const { initErrorTracking, reportError, flushErrors } = require('./config/errorTracking');
+initErrorTracking(); // before the app loads, so Sentry can hook into Express and HTTP
 const mongoose = require('mongoose');
 const http = require('http');
 const app = require('./app');
@@ -41,12 +43,15 @@ const start = async () => {
     process.on('unhandledRejection', (err) => {
       console.error(`Unhandled Rejection: ${err.message}`);
       console.error(err.stack);
-      server.close(() => process.exit(1));
+      reportError(err, { type: 'unhandledRejection' });
+      flushErrors().finally(() => server.close(() => process.exit(1)));
     });
 
   } catch (err) {
     console.error(`❌ Failed to connect to MongoDB: ${err.message}`);
     console.error(err.stack);
+    reportError(err, { type: 'startup' });
+    await flushErrors();
     process.exit(1);
   }
 };

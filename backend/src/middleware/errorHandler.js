@@ -1,4 +1,5 @@
 const logger = require('../config/logger');
+const { reportError } = require('../config/errorTracking');
 const ErrorResponse = require('../utils/errorResponse');
 
 const errorHandler = (err, req, res, next) => {
@@ -34,6 +35,7 @@ const errorHandler = (err, req, res, next) => {
 
   if (statusCode >= 500) {
     logger.error(`${req.method} ${req.originalUrl} → ${err.stack || err.message}`);
+    reportError(err, { method: req.method, path: req.path, user: req.user?.id });
   }
 
   res.status(statusCode).json({

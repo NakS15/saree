@@ -132,6 +132,7 @@ async function runReminders(now = new Date()) {
     return result;
   } catch (err) {
     logger.error(`Reminder job failed: ${err.message}`);
+    require('../config/errorTracking').reportError(err, { job: 'reminders' });
     return null;
   } finally {
     running = false;

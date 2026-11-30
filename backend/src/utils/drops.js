@@ -70,6 +70,7 @@ async function runDropJob(now = new Date()) {
     return { opened: opening.length, launchEmails: sent };
   } catch (err) {
     logger.error(`Drop job failed: ${err.message}`);
+    require('../config/errorTracking').reportError(err, { job: 'drops' });
     return null;
   } finally {
     running = false;

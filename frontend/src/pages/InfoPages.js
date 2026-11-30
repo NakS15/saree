@@ -207,6 +207,7 @@ export function PrivacyPage() {
           ...(c.marketplace ? ['Sellers receive the details of orders for their own products, so they can fulfil them.'] : []),
           'Email and SMS providers deliver our messages; cloud hosting and database providers store our data in secure facilities.',
           'If you ask for order updates on WhatsApp at checkout, Meta (WhatsApp) receives your phone number and the order update messages.',
+          ...(process.env.REACT_APP_SENTRY_DSN ? ['Sentry receives technical details when something on the site breaks (the page, browser and error), so we can fix it. It does not receive your payment details or what you type into forms.'] : []),
         ]} />
         <p>We do not sell your personal information.</p>
       </Section>

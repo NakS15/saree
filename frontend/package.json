@@ -13,6 +13,7 @@
     "@heroicons/react": "^2.1.1",
     "@hookform/resolvers": "^3.3.4",
     "@reduxjs/toolkit": "^2.1.0",
+    "@sentry/react": "^11.21.0",
     "ajv": "^8.18.0",
     "axios": "^1.6.5",
     "framer-motion": "^11.0.3",
