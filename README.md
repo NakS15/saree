@@ -507,3 +507,156 @@ saree/
 - 🏷️ Coupons with usage limits
 - 📷 Cloudinary image upload
 - 🔍 Full-text search with autocomplete
+
+---
+
+## 🚀 Launch Checklist
+
+Work through these in order. Tick each box as you go. The code for items marked
+*(built)* already exists; the rest needs you, an external account, or more work.
+
+### A. Business basics
+- [ ] Fill in your business details in `frontend/src/config/siteConfig.js` (legal name, support email/phone, address, GSTIN, grievance officer, jurisdiction). Until then the info pages show `[bracketed]` placeholders.
+- [ ] Read all info pages (About, Contact, Shipping, Returns, FAQ, Privacy, Terms, Seller guidelines) and correct anything that does not match how you actually operate. *(built)*
+- [ ] Have a lawyer review Privacy and Terms before launch.
+- [ ] Register the business and GST (if required). Indian e-commerce rules require the policies above plus contact details and a grievance officer.
+
+### B. Accounts and data
+- [ ] Push the latest commit so the live site has the info pages and seller/admin screens (`git push origin main`).
+- [ ] Create your real admin (see "Operations cheat sheet" below). *(built: `npm run create-admin`)*
+- [ ] Sign in as that admin on the live site; check Orders, Users, Categories and Vendors load.
+- [ ] Remove the demo accounts, demo vendor and sample products. *(built: `npm run remove-demo`)*
+- [ ] Rotate the MongoDB Atlas database password and update `MONGO_URI` in Render. Do this any time the password has been pasted anywhere.
+- [ ] Delete any local files holding passwords (`~/render-backend-env.txt`, `~/atlas-seed-output.txt`).
+- [ ] Create a MongoDB user with only `readWrite` on the `sareebazaar` database instead of `atlasAdmin`.
+
+### C. Services
+- [ ] **Email**: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD`, `FROM_NAME`, `FROM_EMAIL` on Render. Use a sending service on your own domain with SPF and DKIM. Without email, new customers cannot verify and cannot check out. Test by registering a new account.
+- [ ] **Razorpay**: complete KYC, switch to live mode, set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` on Render and `REACT_APP_RAZORPAY_KEY_ID` on the frontend, register the webhook URL, then make a small real payment and refund it.
+- [ ] **Shiprocket**: add live `SHIPROCKET_*` credentials and ship one real test order from the seller orders screen.
+- [ ] **Cloudinary**: confirm photo upload works from the seller product form (not yet tested against live keys).
+- [ ] Optional: paid SMS OTP (MSG91 or similar; India needs DLT registration) if you want phone verification.
+
+### D. Test like real users (on a phone and a desktop)
+- [ ] Customer: register, verify email, browse, search, filter, add to cart, apply coupon, pay online, pay by COD, track, request a return.
+- [ ] Seller: register as vendor, create the business profile, submit KYC, add a product with photos.
+- [ ] Admin: approve the vendor, approve the product, approve a return.
+- [ ] Check every page, including the info pages and the seller form, on a phone.
+
+### E. Money and operations
+- [ ] **Vendor payouts are not built.** Decide how sellers get paid (Razorpay Route or manual transfers) before onboarding real sellers. Commission is 10% (`siteConfig.commissionPercent`, `PLATFORM_COMMISSION_PERCENT`).
+- [ ] Upgrade Render to a paid backend instance (the free one sleeps for ~1 minute when idle).
+- [ ] Upgrade Atlas to a paid cluster with automated backups (the free M0 cluster pauses after ~60 days of inactivity, which already caused one outage).
+- [ ] Add an uptime monitor (e.g. UptimeRobot) pointing at `<backend>/health`, and error tracking (e.g. Sentry) on frontend and backend.
+- [ ] Decide the Cash on Delivery limit for first orders (`COD_NEW_ACCOUNT_LIMIT`, default ₹5,000).
+
+### F. Domain, Cloudflare and search
+- [ ] Buy a domain.
+- [ ] Add the domain to a free Cloudflare account and change the registrar's nameservers to Cloudflare's.
+- [ ] Add DNS records for the frontend (and optionally `api.` for the backend) pointing at the Render addresses, proxy (orange cloud) on. Set SSL/TLS to **Full (strict)**.
+- [ ] Add the custom domains inside Render for each service.
+- [ ] Add a Cloudflare rule to **bypass cache for `/api/*`**.
+- [ ] Update `CLIENT_URL` (backend) and `REACT_APP_API_URL` (frontend, must end in `/api/v1`), then redeploy both. The frontend value is baked in at build time, so it needs a rebuild.
+- [ ] If the API is proxied through Cloudflare there are two proxy hops: change `app.set('trust proxy', 1)` in `backend/src/app.js` to the right hop count, or the rate limiter will treat all visitors as one IP.
+- [ ] Add a `sitemap.xml` (generated from categories and products) and reference it in `frontend/public/robots.txt`.
+- [ ] Add per-page titles, descriptions and share images for product and category pages (currently every page shares one title), plus product structured data (price, stock). The site renders in the browser, so consider pre-rendering later.
+- [ ] Set up **Google Search Console** (add the domain, verify with a DNS record, submit the sitemap) and **Bing Webmaster Tools** (import from Search Console).
+
+### G. After launch
+- [ ] Analytics (Google Analytics or similar).
+- [ ] Abandoned-cart emails.
+- [ ] GST invoices.
+- [ ] Vendor analytics page (the sidebar link is hidden; the screen is still a placeholder).
+- [ ] Update react-router, i18next and zod when a safe upgrade window exists (advisories are low-exposure).
+
+---
+
+## 🧭 Operations Cheat Sheet
+
+**Never paste database passwords, API keys or secrets into chats, screenshots or commits.**
+Use a hidden prompt so they stay out of shell history. These examples are for macOS `zsh`.
+
+**Create the real admin** (password: 12+ characters, letters and numbers):
+
+```bash
+cd backend
+read -s "PW?Admin password: " && echo
+ADMIN_EMAIL='you@yourdomain.com' ADMIN_PASSWORD="$PW" MONGO_URI='<your Atlas connection string>' npm run create-admin
+unset PW
+```
+
+**Remove demo accounts, the demo vendor and its products:**
+
+```bash
+cd backend
+CONFIRM=yes MONGO_URI='<your Atlas connection string>' npm run remove-demo
+```
+
+**Seed sample data** (only on a database you are happy to wipe; it deletes users, vendors, categories and products first, prints random demo passwords for non-local databases, and refuses to run with `NODE_ENV=production`):
+
+```bash
+cd backend
+MONGO_URI='<your Atlas connection string>' npm run seed
+```
+
+**Backend environment variables on Render** (`NODE_ENV=production` is required in production):
+
+| Variable | Notes |
+|---|---|
+| `MONGO_URI` | Atlas string with the database name, e.g. `.../sareebazaar?retryWrites=true&w=majority` |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET`, `SESSION_SECRET` | Different random values, 32+ characters each (`openssl rand -hex 32`). The server refuses to start otherwise. |
+| `JWT_EXPIRE`, `JWT_REFRESH_EXPIRE`, `COOKIE_EXPIRE_DAYS` | `15m`, `7d`, `7` |
+| `CLIENT_URL` | Exact frontend URL, no trailing slash (used for CORS and email links) |
+| `SMTP_*`, `FROM_NAME`, `FROM_EMAIL` | Email sending |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Payments |
+| `CLOUDINARY_*` | Product and KYC image uploads |
+| `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_BASE_URL` | Shipping |
+| `COD_NEW_ACCOUNT_LIMIT` | Optional, default 5000 |
+
+**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) and `REACT_APP_RAZORPAY_KEY_ID`. Changing either needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+
+**Redeploy:** Render → the service → **Manual Deploy → Deploy latest commit**. Saving environment variables or pushing to `main` also redeploys.
+
+**Gotchas that have already bitten us**
+- A paused Atlas free cluster makes the backend fail with `querySrv ENOTFOUND`. Resume it in Atlas and check Network Access allows Render (`0.0.0.0/0`).
+- A frontend built with `REACT_APP_API_URL` missing `/api/v1` shows no categories or products (every API call 404s).
+- The API's rate limit (default 100 requests / 15 min / IP) can be hit by development reloads and surfaces as a CORS error; set `RATE_LIMIT_MAX` higher in local `.env`.
+
+---
+
+## 🤖 Prompt for Continuing With an AI Assistant
+
+Copy everything in the block below into a new chat with a coding assistant
+that can read this repository, then add your request after the last line.
+
+```text
+You are helping me finish and launch SareeBazaar, a multi-vendor saree marketplace
+in this repository (React 18 + Redux Toolkit + Tailwind frontend, Node/Express +
+MongoDB (Mongoose) backend, deployed on Render with MongoDB Atlas). Read README.md
+first, especially "Launch Checklist" and "Operations Cheat Sheet".
+
+Current state
+- Frontend: frontend/ (CRA). Design is an "upscale modern heritage" look: ivory/ink/oxblood/brass palette, Cormorant Garamond + Jost fonts, square corners (see frontend/tailwind.config.js and src/index.css).
+- Backend: backend/src (controllers, routes, models, middleware, utils, config).
+- Business details and policy numbers live in frontend/src/config/siteConfig.js.
+- Info pages are in frontend/src/pages/InfoPages.js; seller screens in frontend/src/pages/vendor; admin screens in frontend/src/pages/admin.
+- Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed.
+- Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; no sitemap.xml; no per-page SEO tags or product structured data; Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no automated tests.
+
+Rules
+- Never ask me to paste passwords, API keys or database connection strings into the chat. For anything needing a secret, give me a command that prompts me locally (for example `read -s`) and tell me to type it in my own terminal.
+- Confirm with me before pushing to git, deploying, or running anything destructive against a database.
+- Test changes before reporting them done: run `CI=true npm run build` in frontend, and check backend behaviour with API calls against a local database. Report what you tested and what you could not test.
+- Keep changes focused; do not refactor unrelated code. Do not create documentation files unless I ask.
+- When something depends on a third-party dashboard (Render, Atlas, Cloudflare, Razorpay, Shiprocket, Google Search Console), give me exact click-by-click steps.
+
+My request:
+```
+
+**Example requests to add after the prompt**
+- "Build the sitemap and per-page SEO tags and product structured data."
+- "Design and build vendor payouts using Razorpay Route."
+- "Set up Sentry and an uptime check, and tell me what to click."
+- "Adjust the backend for Cloudflare in front of Render, and walk me through the DNS setup."
+- "Write automated tests for checkout, returns and the seller approval flow."
+- "Walk me through the next unchecked item in the Launch Checklist."
