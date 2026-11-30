@@ -5,6 +5,7 @@ import { MinusIcon, PlusIcon, TrashIcon, TagIcon } from '@heroicons/react/24/out
 import { motion, AnimatePresence } from 'framer-motion';
 import { removeFromCart, updateCartItem, applyCoupon, selectCartItems, selectCartSubtotal } from '../features/cart/cartSlice';
 import { formatPrice } from '../utils/helpers';
+import RecommendedProducts from '../components/product/RecommendedProducts';
 
 export default function CartPage() {
   const dispatch  = useDispatch();
@@ -33,6 +34,7 @@ export default function CartPage() {
       <h2 className="font-serif font-light text-4xl md:text-5xl text-ink mb-4">Your cart is empty</h2>
       <p className="text-gray-500 font-light mb-10">Explore the collections and add pieces you love.</p>
       <Link to="/products" className="btn-primary inline-block">Browse Collections</Link>
+      <RecommendedProducts title="You May Like" className="mt-24 text-left" />
     </div>
   );
 
@@ -153,6 +155,7 @@ export default function CartPage() {
           </div>
         </div>
       </div>
+      <RecommendedProducts title="Complete the Look" className="mt-20" />
     </div>
   );
 }

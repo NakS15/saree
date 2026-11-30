@@ -6,6 +6,7 @@ export const productService = {
   getBySlug:       (slug)        => api.get(`/products/${slug}`),
   getFeatured:     ()            => api.get('/products/featured'),
   getTrending:     ()            => api.get('/products/trending'),
+  getRecommended:  (limit = 8)   => api.get(`/products/recommended?limit=${limit}`),
   autocomplete:    (q)           => api.get(`/products/search/autocomplete?q=${encodeURIComponent(q)}`),
   getMyProducts:   (params = {}) => api.get(`/products/vendor/my-products?${buildQueryString(params)}`),
   create:          (data)        => api.post('/products', data),

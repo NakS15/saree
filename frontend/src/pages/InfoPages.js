@@ -174,6 +174,7 @@ export function PrivacyPage() {
           'To create your account, process and deliver your orders, and handle returns and refunds.',
           'To verify your email or phone and to protect against fraud and abuse.',
           'To send order, account and security messages. Marketing emails are only sent if you opt in.',
+          'To suggest pieces you may like, based on what you buy, add to your cart or wishlist, and the products you open while signed in (we keep only your last 20 viewed products).',
           'To comply with legal and tax obligations.',
         ]} />
       </Section>

@@ -4,6 +4,8 @@ const APIFeatures = require('../utils/apiFeatures');
 const ErrorResponse = require('../utils/errorResponse');
 const pick = require('../utils/pick');
 const { cloudinary } = require('../config/cloudinary');
+const { recommendFor, recordView } = require('../utils/recommendations');
+const logger = require('../config/logger');
 
 const VENDOR_EDITABLE = [
   'name', 'description', 'shortDescription', 'price', 'compareAtPrice', 'images', 'colors',
@@ -37,6 +39,7 @@ exports.getProduct = async (req, res, next) => {
   // Increment view count
   product.views = (product.views || 0) + 1;
   await product.save({ validateBeforeSave: false });
+  if (req.user) recordView(req.user._id, product._id).catch((e) => logger.warn(`recordView failed: ${e.message}`));
 
   // Related products
   const related = await Product.find({
@@ -46,6 +49,13 @@ exports.getProduct = async (req, res, next) => {
   }).limit(8).select('name slug price compareAtPrice images rating numReviews vendor attributes');
 
   res.status(200).json({ success: true, data: product, related });
+};
+
+// ─── GET /products/recommended ───
+exports.getRecommended = async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 8, 1), 24);
+  const result = await recommendFor(req.user?._id, limit);
+  res.status(200).json({ success: true, ...result });
 };
 
 // ─── GET /products/featured ───────────────────────────────────────────────────

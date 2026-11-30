@@ -5,6 +5,7 @@ const { protect, authorize, optionalAuth } = require('../middleware/auth.middlew
 
 router.get('/featured',                 ctrl.getFeatured);
 router.get('/trending',                 ctrl.getTrending);
+router.get('/recommended',  optionalAuth, ctrl.getRecommended);
 router.get('/search/autocomplete',      ctrl.searchAutocomplete);
 router.get('/vendor/my-products', protect, authorize('vendor'), ctrl.getMyProducts);
 router.get('/',                  optionalAuth, ctrl.getProducts);

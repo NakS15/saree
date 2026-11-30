@@ -48,6 +48,11 @@ const userSchema = new mongoose.Schema({
   passwordResetExpire: { type: Date, select: false },
 
   lastLogin: Date,
+  // Used only to personalise product suggestions; capped at 20 entries
+  recentlyViewed: {
+    type: [{ product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, at: Date, _id: false }],
+    select: false,
+  },
 }, { timestamps: true });
 
 // Hash password

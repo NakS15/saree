@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import ProductCard from '../components/product/ProductCard';
 import { ProductCardSkeleton } from '../components/ui/Skeletons';
 import { productService } from '../services';
+import RecommendedProducts from '../components/product/RecommendedProducts';
 
 const HERO_SLIDES = [
   { eyebrow: 'The Bridal Edit', title: 'Heirloom weaves,', accent: 'made to be inherited.', subtitle: 'Banarasi and Kanjivaram sarees from master weavers, made for the moments that matter most.', cta: 'Discover Bridal', link: '/category/bridal-sarees', glow: '#5b1a22' },
@@ -143,6 +144,11 @@ export default function HomePage() {
           ))}
         </motion.div>
       </section>
+
+      {/* Personal suggestions (signed-in customers with some history) */}
+      <div className="page-container">
+        <RecommendedProducts limit={8} personalOnly className="pb-20 md:pb-28" />
+      </div>
 
       {/* Featured */}
       <section className="bg-ethnic-cream py-20 md:py-28">
