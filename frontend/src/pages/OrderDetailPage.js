@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { TruckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import { orderService } from '../services';
+import { orderService, paymentService } from '../services';
+import { toast } from 'react-toastify';
+import siteConfig from '../config/siteConfig';
 import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig } from '../utils/helpers';
 
 const STATUS_STEPS = ['placed','confirmed','processing','shipped','out_for_delivery','delivered'];
@@ -19,6 +21,23 @@ export default function OrderDetailPage() {
   if (!order)  return <div className="page-container py-20 text-center text-gray-400">Order not found</div>;
 
   const statusIdx = STATUS_STEPS.indexOf(order.status);
+  const deliveredAt = order.shipping?.deliveredAt
+    || [...(order.statusHistory || [])].reverse().find((h) => h.status === 'delivered')?.timestamp;
+  const canReturn = order.status === 'delivered' && deliveredAt
+    && Date.now() - new Date(deliveredAt).getTime() <= siteConfig.returnWindowDays * 24 * 60 * 60 * 1000;
+
+  const requestReturn = async () => {
+    const reason = window.prompt('Why are you returning this order?');
+    if (!reason) return;
+    try {
+      await paymentService.requestRefund(order._id, reason);
+      toast.success('Return requested. We will review it shortly.');
+      const r = await orderService.getById(id);
+      setOrder(r.data.data);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not request a return');
+    }
+  };
   const cfg = orderStatusConfig[order.status] || { label: order.status, color: 'bg-gray-100 text-gray-700' };
   const payCfg = paymentStatusConfig[order.paymentStatus] || { label: order.paymentStatus, color: 'bg-gray-100 text-gray-700' };
 
@@ -94,6 +113,14 @@ export default function OrderDetailPage() {
               ))}
             </div>
           </div>
+
+          {/* Return option */}
+          {canReturn && (
+            <button onClick={requestReturn} className="btn-secondary">Request return</button>
+          )}
+          {order.status === 'return_requested' && (
+            <p className="text-sm text-gray-600">Your return request is being reviewed. We will email you once it is approved.</p>
+          )}
 
           {/* Cancel option */}
           {['placed','confirmed'].includes(order.status) && (

@@ -22,15 +22,14 @@ export default function ProductsPage() {
   const [gridView,  setGridView]  = useState(true);
   const [mobileFilter,setMobile] = useState(false);
 
-  // Sync URL params into redux filters
+  // Sync URL params into redux filters (cleared when absent, so "All Collections" resets Featured/Trending)
   useEffect(() => {
-    const q = searchParams.get('q');
-    const isFeatured = searchParams.get('isFeatured');
-    const isTrending = searchParams.get('isTrending');
-    if (q) dispatch(setFilter({ q }));
-    if (isFeatured) dispatch(setFilter({ isFeatured }));
-    if (isTrending)  dispatch(setFilter({ isTrending }));
-  }, [searchParams]);
+    dispatch(setFilter({
+      q: searchParams.get('q') || '',
+      isFeatured: searchParams.get('isFeatured') || '',
+      isTrending: searchParams.get('isTrending') || '',
+    }));
+  }, [searchParams, dispatch]);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);

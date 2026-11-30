@@ -12,7 +12,6 @@ const NAV = [
   { to: '/vendor/dashboard',  label: 'Dashboard',  icon: ChartBarIcon },
   { to: '/vendor/products',   label: 'Products',   icon: CubeIcon },
   { to: '/vendor/orders',     label: 'Orders',     icon: ShoppingBagIcon },
-  { to: '/vendor/analytics',  label: 'Analytics',  icon: ChartBarIcon },
   { to: '/vendor/kyc',        label: 'KYC',        icon: DocumentTextIcon },
   { to: '/vendor/settings',   label: 'Settings',   icon: CogIcon },
 ];

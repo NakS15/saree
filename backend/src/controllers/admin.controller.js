@@ -61,7 +61,10 @@ exports.getUsers = async (req, res) => {
   const limit = parseInt(req.query.limit) || 20;
   const filter = {};
   if (req.query.role)   filter.role   = req.query.role;
-  if (req.query.search) filter.$or    = [{ name: new RegExp(req.query.search, 'i') }, { email: new RegExp(req.query.search, 'i') }];
+  if (req.query.search) {
+    const term = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: term }, { email: term }];
+  }
 
   const users = await User.find(filter).select('-password -refreshToken')
     .sort('-createdAt').skip((page-1)*limit).limit(limit);

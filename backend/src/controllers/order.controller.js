@@ -71,8 +71,15 @@ exports.getVendorOrders = async (req, res) => {
     .populate('items.product', 'name images');
   const total = await Order.countDocuments(filter);
 
-  res.status(200).json({ success: true, data: orders, total, totalPages: Math.ceil(total/limit) });
-};
+  // A vendor only sees their own line items, not other sellers' products
+  const mine = orders.map((o) => {
+    const obj = o.toObject();
+    obj.items = obj.items.filter((i) => String(i.vendor) === String(vendor._id));
+    return obj;
+  });
+
+  res.status(200).json({ success: true, data: mine, total, totalPages: Math.ceil(total/limit) });
+}; 
 
 // ─── PUT /orders/:id/vendor-update ───────────────────────────────────────────
 const VENDOR_STATUSES = ['processing', 'shipped', 'out_for_delivery', 'delivered'];

@@ -29,6 +29,17 @@ const CategoryPage   = lazy(() => import('./pages/CategoryPage'));
 const VendorStore    = lazy(() => import('./pages/VendorStorePage'));
 const NotFound       = lazy(() => import('./pages/NotFoundPage'));
 
+// Information pages
+const info = (name) => lazy(() => import('./pages/InfoPages').then((m) => ({ default: m[name] })));
+const AboutPage           = info('AboutPage');
+const ContactPage         = info('ContactPage');
+const ShippingPage        = info('ShippingPage');
+const ReturnsPage         = info('ReturnsPage');
+const FaqPage             = info('FaqPage');
+const PrivacyPage         = info('PrivacyPage');
+const TermsPage           = info('TermsPage');
+const SellerGuidelinesPage = info('SellerGuidelinesPage');
+
 // Vendor pages
 const VendorDashboard  = lazy(() => import('./pages/vendor/DashboardPage'));
 const VendorProducts   = lazy(() => import('./pages/vendor/ProductsPage'));
@@ -64,6 +75,15 @@ function App() {
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password/:token" element={<ResetPassword />} />
           <Route path="verify-email/:token" element={<VerifyEmail />} />
+
+          <Route path="about" element={<AboutPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="shipping" element={<ShippingPage />} />
+          <Route path="returns" element={<ReturnsPage />} />
+          <Route path="faqs" element={<FaqPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="terms" element={<TermsPage />} />
+          <Route path="seller-guidelines" element={<SellerGuidelinesPage />} />
 
           {/* Customer protected routes */}
           <Route element={<ProtectedRoute roles={['customer', 'vendor', 'admin']} />}>

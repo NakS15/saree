@@ -8,6 +8,8 @@
     "dev": "nodemon src/server.js",
     "seed": "node src/config/seeder.js",
     "seed:destroy": "node src/config/seeder.js --destroy",
+    "create-admin": "node src/config/createAdmin.js",
+    "remove-demo": "node src/config/removeDemoData.js",
     "test": "jest --watchAll"
   },
   "dependencies": {
@@ -46,7 +48,7 @@
     "nodemon": "^3.0.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": "20.x"
   },
   "overrides": {
     "qs": "^6.17.1"

@@ -12,13 +12,15 @@ export default function CategoryPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    Promise.all([
-      categoryService.getBySlug(slug),
-      productService.getAll({ category: slug, limit: 24 }),
-    ]).then(([cat, prods]) => {
-      setCategory(cat.data.data);
-      setProducts(prods.data.data);
-    }).catch(() => {}).finally(() => setLoading(false));
+    categoryService.getBySlug(slug)
+      .then((cat) => {
+        setCategory(cat.data.data);
+        // The products API filters by category id, not slug
+        return productService.getAll({ category: cat.data.data._id, limit: 24 });
+      })
+      .then((prods) => setProducts(prods.data.data))
+      .catch(() => { setCategory(null); setProducts([]); })
+      .finally(() => setLoading(false));
   }, [slug]);
 
   return (
