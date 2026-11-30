@@ -1,4 +1,4 @@
-# 🪡 SareeBazaar — Full-Stack Multi-Vendor E-Commerce Platform
+# 🪡 Samraaya — Full-Stack Saree E-Commerce Platform
 
 <div align="center">
 
@@ -22,7 +22,7 @@
 
 ## ✦ Overview
 
-**SareeBazaar** is a side project modeled on a real multi-vendor marketplace:
+**Samraaya** (built as SareeBazaar) is a side project modeled on a real multi-vendor marketplace:
 sellers (vendors) list products in their own storefront, buyers browse,
 search, and filter across categories, and checkout flows through a real
 payment gateway with email/SMS order confirmations. It's a monorepo with a
@@ -615,7 +615,7 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Sign in as that admin on the live site; check Orders, Users, Categories and Vendors load.
 - [ ] Remove the demo accounts, demo vendor and sample products. *(built: `npm run remove-demo`)*
 - [ ] **Create the designer's account** (single-brand mode, see cheat sheet). She signs in and adds pieces from the seller dashboard; they go live immediately. *(built: `npm run create-designer`)*
-- [ ] Put the designer's name and story in `siteConfig.designerName` and the About page (`frontend/src/pages/InfoPages.js`), and consider renaming the brand from "SareeBazaar" (`siteConfig.brand`, `frontend/public/index.html`).
+- [ ] Put the designer's name and story in `siteConfig.designerName` and the About page (`frontend/src/pages/InfoPages.js`). *(The shop name is now Samraaya.)*
 - [ ] Rotate the MongoDB Atlas database password and update `MONGO_URI` in Render. Do this any time the password has been pasted anywhere.
 - [ ] Delete any local files holding passwords (`~/render-backend-env.txt`, `~/atlas-seed-output.txt`).
 - [ ] Create a MongoDB user with only `readWrite` on the `sareebazaar` database instead of `atlasAdmin`.
@@ -752,7 +752,7 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `LOYALTY_ENABLED`, `LOYALTY_EARN_PERCENT`, `LOYALTY_MAX_REDEEM_PERCENT`, `REFERRAL_FRIEND_POINTS`, `REFERRAL_REFERRER_POINTS` | Optional loyalty settings (defaults on, 2, 20, 200, 200) |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Optional. Turn on WhatsApp order updates (see checklist) |
 | `DISABLE_JOBS` | Optional. `true` stops the reminder email and drop launch jobs on this instance |
-| `BRAND_NAME` | Optional. Shop name used in emails, SMS and feeds (default `SareeBazaar`). See "Rename the brand" |
+| `BRAND_NAME` | Optional. Shop name used in emails, SMS and feeds (default `Samraaya`). See "Rename the brand" |
 | `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS`, `BUSINESS_STATE`, `BUSINESS_GSTIN` | Printed on GST invoices. `BUSINESS_STATE` decides CGST+SGST vs IGST |
 | `GST_RATE`, `DEFAULT_HSN` | Optional, default `5` and `5407`. Check with your CA |
 | `REQUIRE_2FA_ROLES` | Optional, e.g. `admin` or `admin,vendor`: those accounts must turn on two-factor sign-in before using their dashboards |
@@ -808,7 +808,7 @@ Copy everything in the block below into a new chat with a coding assistant
 that can read this repository, then add your request after the last line.
 
 ```text
-You are helping me finish and launch SareeBazaar, a multi-vendor saree marketplace
+You are helping me finish and launch Samraaya (repository and code still say SareeBazaar in places), a saree e-commerce site
 in this repository (React 18 + Redux Toolkit + Tailwind frontend, Node/Express +
 MongoDB (Mongoose) backend, deployed on Render with MongoDB Atlas). Read README.md
 first, especially "Launch Checklist" and "Operations Cheat Sheet".
