@@ -9,6 +9,7 @@ import { addToCart } from '../../features/cart/cartSlice';
 import { toggleWishlist, selectWishlistIds } from '../../features/wishlist/wishlistSlice';
 import { openCartDrawer } from '../../features/ui/uiSlice';
 import { formatPrice } from '../../utils/helpers';
+import { toast } from 'react-toastify';
 
 export default function ProductCard({ product, className = '' }) {
   const dispatch     = useDispatch();
@@ -19,9 +20,10 @@ export default function ProductCard({ product, className = '' }) {
 
   const handleAddToCart = (e) => {
     e.preventDefault();
-    if (!user) { navigate('/login'); return; }
-    dispatch(addToCart({ productId: product._id, quantity: 1 }));
-    dispatch(openCartDrawer());
+    dispatch(addToCart({ productId: product._id, quantity: 1, product }))
+      .unwrap()
+      .then(() => dispatch(openCartDrawer()))
+      .catch((msg) => toast.error(msg || 'Failed to add to cart'));
   };
 
   const handleWishlist = (e) => {

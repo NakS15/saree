@@ -6,7 +6,7 @@ import Footer from './Footer';
 import CartDrawer from '../cart/CartDrawer';
 import SearchOverlay from '../search/SearchOverlay';
 import { fetchMe } from '../../features/auth/authSlice';
-import { fetchCart } from '../../features/cart/cartSlice';
+import { syncCartAfterSignIn } from '../../features/cart/cartSlice';
 import { fetchWishlist } from '../../features/wishlist/wishlistSlice';
 
 export default function Layout() {
@@ -23,7 +23,7 @@ export default function Layout() {
   // Also runs after signing in through the form, which doesn't reload the page
   useEffect(() => {
     if (user?._id) {
-      dispatch(fetchCart());
+      dispatch(syncCartAfterSignIn());
       dispatch(fetchWishlist());
     }
   }, [user?._id, dispatch]);

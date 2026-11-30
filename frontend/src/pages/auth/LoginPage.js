@@ -31,7 +31,9 @@ export default function LoginPage() {
   const [captcha, setCaptcha]   = useState('');
   const [captchaKey, setCaptchaKey] = useState(0);
 
-  const redirect = params.get('redirect') || '/';
+  // Only same-site paths, so a crafted link can't bounce users to another website
+  const rawRedirect = params.get('redirect') || '/';
+  const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
   // Phone sign-in needs a paid SMS provider; keep it hidden until REACT_APP_PHONE_OTP=true
   const phoneOtpEnabled = process.env.REACT_APP_PHONE_OTP === 'true';
 
@@ -149,7 +151,7 @@ export default function LoginPage() {
 
         <p className="text-center text-sm text-gray-500 mt-6">
           Don't have an account?{' '}
-          <Link to="/register" className="text-primary-600 font-semibold hover:text-primary-700">Register free</Link>
+          <Link to={redirect !== '/' ? `/register?redirect=${encodeURIComponent(redirect)}` : '/register'} className="text-primary-600 font-semibold hover:text-primary-700">Register free</Link>
         </p>
       </motion.div>
     </div>

@@ -35,11 +35,14 @@ export default function RegisterPage() {
 
   const role = watch('role');
 
+  const rawRedirect = params.get('redirect') || '/';
+  const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
+
   const onSubmit = async (data) => {
     if (turnstileEnabled && !captcha) { toast.error('Please complete the security check'); return; }
     const { confirm, ...payload } = data;
     const result = await dispatch(registerUser({ ...payload, turnstileToken: captcha }));
-    if (!result.error) navigate(role === 'vendor' ? '/vendor/kyc' : '/');
+    if (!result.error) navigate(role === 'vendor' ? '/vendor/kyc' : redirect);
     else { setCaptcha(''); setCaptchaKey((k) => k + 1); }
   };
 

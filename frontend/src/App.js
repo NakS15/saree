@@ -84,10 +84,10 @@ function App() {
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="seller-guidelines" element={<SellerGuidelinesPage />} />
+          <Route path="cart" element={<CartPage />} />
 
           {/* Customer protected routes */}
           <Route element={<ProtectedRoute roles={['customer', 'vendor', 'admin']} />}>
-            <Route path="cart" element={<CartPage />} />
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="wishlist" element={<WishlistPage />} />
             <Route path="orders" element={<OrdersPage />} />

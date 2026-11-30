@@ -46,10 +46,9 @@ export default function ProductDetailPage() {
   }, [slug]);
 
   const handleAddToCart = async () => {
-    if (!user) { navigate('/login'); return; }
     setAddingCart(true);
     try {
-      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor })).unwrap();
+      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor, product })).unwrap();
       dispatch(openCartDrawer());
     } catch (err) { toast.error(err || 'Failed to add to cart'); }
     finally { setAddingCart(false); }

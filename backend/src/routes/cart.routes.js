@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router  = express.Router();
 const { protect } = require('../middleware/auth.middleware');
 const Cart    = require('../models/Cart.model');
@@ -37,6 +38,35 @@ router.post('/add', protect, async (req, res, next) => {
   await cart.save();
   await cart.populate('items.product', 'name slug images price stock attributes');
   res.status(200).json({ success: true, data: cart });
+});
+
+// POST /cart/merge: folds a signed-out shopper's cart into their account after sign-in
+router.post('/merge', protect, async (req, res, next) => {
+  const incoming = Array.isArray(req.body.items) ? req.body.items.slice(0, 30) : null;
+  if (!incoming) return next(new ErrorResponse('items must be an array', 400));
+
+  let cart = await Cart.findOne({ user: req.user.id });
+  if (!cart) cart = new Cart({ user: req.user.id, items: [] });
+
+  const skipped = [];
+  for (const it of incoming) {
+    const quantity = Number(it?.quantity);
+    const color = typeof it?.color === 'string' ? it.color : undefined;
+    if (!Number.isInteger(quantity) || quantity < 1 || !mongoose.isValidObjectId(it?.productId)) continue;
+    const product = await Product.findById(it.productId);
+    if (!product || product.status !== 'active' || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
+
+    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color);
+    const wanted = (idx > -1 ? cart.items[idx].quantity : 0) + quantity;
+    const allowed = Math.min(wanted, MAX_QTY, product.stock);
+    if (idx > -1) cart.items[idx].quantity = allowed;
+    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color });
+  }
+
+  cart.subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  await cart.save();
+  await cart.populate('items.product', 'name slug images price stock attributes vendor');
+  res.status(200).json({ success: true, data: cart, skipped });
 });
 
 // PUT /cart/:itemId
