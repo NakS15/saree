@@ -58,6 +58,18 @@ app.use(mongoSanitize());
 app.use(xssClean());
 app.use(hpp({ whitelist: ['sort', 'fields', 'fabric', 'occasion', 'colors'] }));
 
+// ─── CORS (before rate limiting, so a 429 reaches the browser as a readable message) ───
+app.use(cors({
+  origin: (origin, cb) => {
+    const allowed = [process.env.CLIENT_URL, !isProd && 'http://localhost:3000'].filter(Boolean);
+    if (!origin || allowed.includes(origin)) return cb(null, true);
+    cb(new ErrorResponse(`Origin not allowed: ${origin}`, 403));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
 // ─── Rate Limiting ────────────────────────────────────────────────────────────
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
@@ -84,18 +96,6 @@ const sensitiveLimiter = () => rateLimit({
 });
 ['send-otp', 'verify-otp', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email-code'].forEach((p) => app.use(`/api/v1/auth/${p}`, sensitiveLimiter()));
 app.use('/api/v1/newsletter/subscribe', sensitiveLimiter());
-
-// ─── CORS ─────────────────────────────────────────────────────────────────────
-app.use(cors({
-  origin: (origin, cb) => {
-    const allowed = [process.env.CLIENT_URL, !isProd && 'http://localhost:3000'].filter(Boolean);
-    if (!origin || allowed.includes(origin)) return cb(null, true);
-    cb(new ErrorResponse(`Origin not allowed: ${origin}`, 403));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
 
 // ─── Body Parsing ─────────────────────────────────────────────────────────────
 app.use('/api/v1/payments/webhook/razorpay', express.raw({ type: 'application/json' }));

@@ -19,7 +19,7 @@ export default function CheckoutPage() {
   const { user }  = useSelector((s) => s.auth);
   const items     = useSelector(selectCartItems);
   const subtotal  = useSelector(selectCartSubtotal);
-  const { couponCode, couponDiscount } = useSelector((s) => s.cart);
+  const { couponCode, couponDiscount, loaded: cartLoaded } = useSelector((s) => s.cart);
   const verified = Boolean(user?.isEmailVerified || user?.isPhoneVerified);
 
   const [step,        setStep]        = useState(0);
@@ -41,8 +41,8 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    if (items.length === 0) navigate('/cart');
-  }, [items]);
+    if (cartLoaded && items.length === 0) navigate('/cart');
+  }, [items, cartLoaded]);
 
   const shippingCharge = shipping === 'express' ? 199 : subtotal >= 999 ? 0 : 99;
   const tax = Math.round(subtotal * 0.05);

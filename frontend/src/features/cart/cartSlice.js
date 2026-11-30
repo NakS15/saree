@@ -50,11 +50,13 @@ const cartSlice = createSlice({
     couponCode:     null,
     couponDiscount: 0,
     loading:        false,
+    loaded:         false,
   },
   reducers: {},
   extraReducers: (builder) => {
     const setCart = (state, action) => {
       if (!action.payload) return;
+      state.loaded   = true;
       state.items    = action.payload.items    || [];
       state.subtotal = action.payload.subtotal || 0;
       state.couponCode     = action.payload.couponCode     || null;
@@ -62,6 +64,7 @@ const cartSlice = createSlice({
     };
     builder
       .addCase(fetchCart.fulfilled,      setCart)
+      .addCase(fetchCart.rejected,       (state) => { state.loaded = true; })
       .addCase(addToCart.fulfilled,      setCart)
       .addCase(removeFromCart.fulfilled, setCart)
       .addCase(updateCartItem.fulfilled, setCart)
@@ -72,6 +75,10 @@ const cartSlice = createSlice({
       .addCase(resetCart.fulfilled, (state) => {
         state.items = []; state.subtotal = 0;
         state.couponCode = null; state.couponDiscount = 0;
+      })
+      .addCase('auth/logout/fulfilled', (state) => {
+        state.items = []; state.subtotal = 0;
+        state.couponCode = null; state.couponDiscount = 0; state.loaded = false;
       });
   },
 });

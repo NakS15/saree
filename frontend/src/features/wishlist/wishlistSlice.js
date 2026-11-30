@@ -42,6 +42,9 @@ const wishlistSlice = createSlice({
           state.ids   = state.ids.filter((id) => id !== productId);
           state.items = state.items.filter((p) => (p._id || p) !== productId);
         }
+      })
+      .addCase('auth/logout/fulfilled', (state) => {
+        state.items = []; state.ids = [];
       });
   },
 });

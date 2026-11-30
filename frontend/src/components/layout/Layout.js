@@ -17,12 +17,16 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   useEffect(() => {
-    if (localStorage.getItem('accessToken')) {
-      dispatch(fetchMe());
+    if (localStorage.getItem('accessToken')) dispatch(fetchMe());
+  }, [dispatch]);
+
+  // Also runs after signing in through the form, which doesn't reload the page
+  useEffect(() => {
+    if (user?._id) {
       dispatch(fetchCart());
       dispatch(fetchWishlist());
     }
-  }, [dispatch]);
+  }, [user?._id, dispatch]);
 
   return (
     <div className="min-h-screen flex flex-col bg-ivory">

@@ -93,7 +93,8 @@ export default function Navbar() {
 
             {/* User menu */}
             <div className="relative" onMouseEnter={() => setActiveDropdown('user')} onMouseLeave={() => setActiveDropdown(null)}>
-              <button className="flex items-center gap-1.5 p-2" aria-label="Account" onClick={() => setActiveDropdown((d) => (d === 'user' ? null : 'user'))}>
+              {/* Hover already opened it for mouse users, so a click must not toggle it shut; taps still toggle */}
+              <button className="flex items-center gap-1.5 p-2" aria-label="Account" onClick={(e) => setActiveDropdown((d) => (d === 'user' && e.nativeEvent.pointerType !== 'mouse' ? null : 'user'))}>
                 {user?.avatar ? (
                   <img src={user.avatar} alt={user.name} className="w-7 h-7 rounded-full object-cover" />
                 ) : (
