@@ -95,7 +95,12 @@ export default function CheckoutPage() {
               });
               dispatch(resetCart());
               navigate(`/orders/${res.data.data._id}?success=true`);
-            } catch { toast.error('Payment verification failed. Contact support.'); }
+            } catch (err) {
+              // The payment webhook still creates the order, so a failure here rarely means money was lost
+              const msg = err.response?.status === 409 && err.response?.data?.message;
+              toast.error(msg || 'We received your payment. Your order will appear under My Orders shortly. If it does not, please contact support.', { autoClose: 10000 });
+              navigate('/orders');
+            }
           },
           modal: { ondismiss: () => setProcessing(false) },
         };

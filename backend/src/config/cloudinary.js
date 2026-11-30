@@ -2,6 +2,7 @@ const cloudinary = require('cloudinary').v2;
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const ErrorResponse = require('../utils/errorResponse');
 
 const cloudinaryConfigured =
   process.env.CLOUDINARY_CLOUD_NAME &&
@@ -18,13 +19,15 @@ if (cloudinaryConfigured) {
   console.log('Cloudinary config set');
 }
 
-// ─── Fallback: local disk storage when Cloudinary not configured ───────────────
+// ─── Fallback: local disk storage when Cloudinary not configured (development only) ───
+const IMAGE_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const localUploadDir = path.join(__dirname, '../../../uploads');
 if (!fs.existsSync(localUploadDir)) fs.mkdirSync(localUploadDir, { recursive: true });
 
+// The stored name never comes from the client, so uploads can't smuggle in scripts or odd extensions
 const diskStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, localUploadDir),
-  filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname.replace(/\s/g, '_')}`),
+  filename: (req, file, cb) => cb(null, `${Date.now()}-${require('crypto').randomBytes(8).toString('hex')}${IMAGE_EXT[file.mimetype]}`),
 });
 
 let productStorage, avatarStorage, docStorage;
@@ -52,8 +55,11 @@ if (cloudinaryConfigured) {
 }
 
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') cb(null, true);
-  else cb(new Error('Only images and PDFs are allowed'), false);
+  // Render's disk is wiped on every deploy and the API is on another domain, so local files can't work in production
+  if (!cloudinaryConfigured && process.env.NODE_ENV === 'production')
+    return cb(new ErrorResponse('Image uploads are not set up yet. Please contact support.', 503));
+  if (IMAGE_EXT[file.mimetype]) cb(null, true);
+  else cb(new ErrorResponse('Only JPG, PNG or WebP images are allowed', 400), false);
 };
 
 // ─── Middleware to normalise local vs cloudinary file response ─────────────────

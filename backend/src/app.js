@@ -16,6 +16,7 @@ const session        = require('express-session');
 const MemoryStore    = require('memorystore')(session);
 const logger         = require('./config/logger');
 const errorHandler   = require('./middleware/errorHandler');
+const ErrorResponse  = require('./utils/errorResponse');
 
 // Route imports
 const authRoutes     = require('./routes/auth.routes');
@@ -60,7 +61,7 @@ app.use(hpp({ whitelist: ['sort', 'fields', 'fabric', 'occasion', 'colors'] }));
 // ─── Rate Limiting ────────────────────────────────────────────────────────────
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-  max:      parseInt(process.env.RATE_LIMIT_MAX) || 100,
+  max:      parseInt(process.env.RATE_LIMIT_MAX) || 1000, // one page view makes several API calls, and mobile networks share IPs
   message:  { success: false, message: 'Too many requests, please try again later.' },
   standardHeaders: true,
   legacyHeaders:   false,
@@ -89,7 +90,7 @@ app.use(cors({
   origin: (origin, cb) => {
     const allowed = [process.env.CLIENT_URL, !isProd && 'http://localhost:3000'].filter(Boolean);
     if (!origin || allowed.includes(origin)) return cb(null, true);
-    cb(new Error(`CORS blocked: ${origin}`));
+    cb(new ErrorResponse(`Origin not allowed: ${origin}`, 403));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],

@@ -9,6 +9,10 @@ const transporter = nodemailer.createTransport({
     user: process.env.SMTP_EMAIL,
     pass: process.env.SMTP_PASSWORD,
   },
+  // Fail fast instead of hanging when the mail port is blocked or the host is down
+  connectionTimeout: 10000,
+  greetingTimeout:   10000,
+  socketTimeout:     20000,
 });
 
 // ─── Email templates ──────────────────────────────────────────────────────────

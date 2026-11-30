@@ -131,6 +131,10 @@ describe('orders', () => {
 });
 
 describe('misc hardening', () => {
+  it('answers requests from unknown websites with 403', async () => {
+    expect((await api().get('/api/v1/categories').set('Origin', 'https://evil.example')).status).toBe(403);
+  });
+
   it('has no unauthenticated upload route', async () => {
     expect((await api().post('/api/v1/upload/test')).status).toBe(404);
   });

@@ -10,6 +10,11 @@ const { generateOTP, hashOTP, otpMatches, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESE
 const signAccess   = (id) => jwt.sign({ id }, process.env.JWT_SECRET,         { expiresIn: process.env.JWT_EXPIRE });
 const signRefresh  = (id) => jwt.sign({ id }, process.env.JWT_REFRESH_SECRET, { expiresIn: process.env.JWT_REFRESH_EXPIRE });
 
+// The site and API live on different domains in production (e.g. two onrender.com subdomains), which browsers treat as cross-site,
+// so the refresh cookie needs SameSite=None; Secure there. Only the refresh endpoint reads it and CORS blocks other sites from reading its reply.
+const isProd = process.env.NODE_ENV === 'production';
+const refreshCookieBase = { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'strict' };
+
 const sendTokens = async (user, statusCode, res) => {
   const accessToken  = signAccess(user._id);
   const refreshToken = signRefresh(user._id);
@@ -18,10 +23,8 @@ const sendTokens = async (user, statusCode, res) => {
   await user.save({ validateBeforeSave: false });
 
   const cookieOpts = {
-    httpOnly: true,
-    secure:   process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge:   parseInt(process.env.COOKIE_EXPIRE_DAYS) * 24 * 60 * 60 * 1000,
+    ...refreshCookieBase,
+    maxAge: parseInt(process.env.COOKIE_EXPIRE_DAYS) * 24 * 60 * 60 * 1000,
   };
 
   res
@@ -57,8 +60,8 @@ exports.register = async (req, res, next) => {
   await user.save({ validateBeforeSave: false });
 
   const verifyUrl = `${process.env.CLIENT_URL}/verify-email/${token}`;
-  // Registration still succeeds if the email can't be sent; the user can request a new one from checkout.
-  await sendEmail({ to: email, template: 'emailVerification', data: { name, verifyUrl, code } });
+  // Not awaited: a slow or blocked mail server must not hang signup. The user can request a new code from checkout.
+  sendEmail({ to: email, template: 'emailVerification', data: { name, verifyUrl, code } });
 
   await sendTokens(user, 201, res);
 };
@@ -79,7 +82,7 @@ exports.login = async (req, res, next) => {
 // ─── Logout ───────────────────────────────────────────────────────────────────
 exports.logout = async (req, res) => {
   await User.findByIdAndUpdate(req.user.id, { refreshToken: null });
-  res.clearCookie('refreshToken').status(200).json({ success: true, message: 'Logged out' });
+  res.clearCookie('refreshToken', refreshCookieBase).status(200).json({ success: true, message: 'Logged out' });
 };
 
 // ─── Refresh Token ────────────────────────────────────────────────────────────
@@ -163,6 +166,9 @@ exports.sendPhoneOTP = async (req, res, next) => {
   const { phone } = req.body;
   if (!phone || typeof phone !== 'string') return next(new ErrorResponse('Phone number required', 400));
 
+  const sendSMS = require('../utils/sendSMS');
+  if (process.env.NODE_ENV !== 'development' && !sendSMS.available) return next(new ErrorResponse('Phone sign-in is not available right now', 503));
+
   const otp     = generateOTP();
   const expires = Date.now() + OTP_TTL_MS;
 
@@ -179,7 +185,6 @@ exports.sendPhoneOTP = async (req, res, next) => {
     return res.status(200).json({ success: true, message: 'OTP sent', devOTP: otp });
   }
 
-  const sendSMS = require('../utils/sendSMS');
   await sendSMS({ to: phone, message: `Your SareeBazaar OTP is ${otp}. Valid for 10 minutes. Do not share.` });
   res.status(200).json({ success: true, message: 'OTP sent' });
 };
@@ -212,7 +217,8 @@ exports.forgotPassword = async (req, res, next) => {
   await user.save({ validateBeforeSave: false });
 
   const resetUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
-  await sendEmail({ to: user.email, template: 'passwordReset', data: { name: user.name, resetUrl } }).catch((e) => logger.error(`Reset email failed: ${e.message}`));
+  // Not awaited, so response time doesn't reveal whether the email has an account
+  sendEmail({ to: user.email, template: 'passwordReset', data: { name: user.name, resetUrl } }).catch((e) => logger.error(`Reset email failed: ${e.message}`));
 
   res.status(200).json(sameReply);
 };

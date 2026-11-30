@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
-import { login, sendPhoneOTP, verifyOTP } from '../../features/auth/authSlice';
+import { login, verifyOTP } from '../../features/auth/authSlice';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
@@ -32,6 +32,8 @@ export default function LoginPage() {
   const [captchaKey, setCaptchaKey] = useState(0);
 
   const redirect = params.get('redirect') || '/';
+  // Phone sign-in needs a paid SMS provider; keep it hidden until REACT_APP_PHONE_OTP=true
+  const phoneOtpEnabled = process.env.REACT_APP_PHONE_OTP === 'true';
 
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema) });
 
@@ -62,10 +64,6 @@ export default function LoginPage() {
     if (!result.error) navigate(redirect);
   };
 
-  const handleGoogle = () => {
-    window.location.href = `${process.env.REACT_APP_API_URL || '/api/v1'}/auth/google`;
-  };
-
   return (
     <div className="min-h-screen bg-ethnic-cream flex items-center justify-center py-12 px-4">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
@@ -80,14 +78,14 @@ export default function LoginPage() {
         </div>
 
         {/* Mode tabs */}
-        <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+        {phoneOtpEnabled && <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
           {[['email','Email'],['otp','Phone OTP']].map(([m, label]) => (
             <button key={m} onClick={() => setMode(m)}
               className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${mode === m ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
               {label}
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className="mb-4"><TurnstileWidget key={captchaKey} onToken={setCaptcha} /></div>
 
@@ -148,16 +146,6 @@ export default function LoginPage() {
             )}
           </div>
         )}
-
-        {/* Divider */}
-        <div className="ethnic-divider my-6"><span className="text-gray-400 text-sm px-4">or</span></div>
-
-        {/* Google */}
-        <button onClick={handleGoogle}
-          className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-xl py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
-          Continue with Google
-        </button>
 
         <p className="text-center text-sm text-gray-500 mt-6">
           Don't have an account?{' '}

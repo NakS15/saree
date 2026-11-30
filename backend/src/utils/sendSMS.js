@@ -18,4 +18,6 @@ const sendSMS = async ({ to, message }) => {
   logger.info(`SMS sent to ${phone}`);
 };
 
+sendSMS.available = Boolean(client);
+
 module.exports = sendSMS;

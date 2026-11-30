@@ -176,7 +176,7 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
       // Paid, but the item sold out in the meantime: refund automatically and flag it
       await PendingPayment.updateOne({ _id: claimed._id }, { status: 'failed', note: 'Out of stock after payment; refund attempted' });
       if (razorpay) await razorpay.payments.refund(razorpayPaymentId, { amount: claimed.amount }).catch((e) => logger.error(`Auto-refund failed for ${razorpayPaymentId}: ${e.message}`));
-      throw err;
+      throw new ErrorResponse(`${err.message}. Your payment will be refunded automatically.`, 409);
     }
 
     const order = await Order.create({

@@ -32,5 +32,7 @@ const pendingPaymentSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 pendingPaymentSchema.index({ user: 1, createdAt: -1 });
+// Abandoned checkouts hold a delivery address, so they are dropped after 30 days; completed and failed ones are kept as a record
+pendingPaymentSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60, partialFilterExpression: { status: 'created' } });
 
 module.exports = mongoose.model('PendingPayment', pendingPaymentSchema);
