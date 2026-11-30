@@ -7,6 +7,7 @@ const Product = require('../models/Product.model');
 const Coupon  = require('../models/Coupon.model');
 const ErrorResponse = require('../utils/errorResponse');
 const { priceGiftWrap, giftKey, lineTotal } = require('../config/giftWrap');
+const { canShop } = require('../utils/drops');
 
 const MAX_QTY = 10;
 const subtotalOf = (items) => items.reduce((s, i) => s + lineTotal(i), 0);
@@ -26,7 +27,7 @@ router.post('/add', protect, async (req, res, next) => {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY) return next(new ErrorResponse(`Quantity must be between 1 and ${MAX_QTY}`, 400));
 
   const product = await Product.findById(productId);
-  if (!product || product.status !== 'active') return next(new ErrorResponse('Product not available', 400));
+  if (!product || !(await canShop(product, req.user))) return next(new ErrorResponse('Product not available', 400));
 
   let cart = await Cart.findOne({ user: req.user.id });
   if (!cart) cart = new Cart({ user: req.user.id, items: [] });
@@ -59,7 +60,7 @@ router.post('/merge', protect, async (req, res, next) => {
     const color = typeof it?.color === 'string' ? it.color : undefined;
     if (!Number.isInteger(quantity) || quantity < 1 || !mongoose.isValidObjectId(it?.productId)) continue;
     const product = await Product.findById(it.productId);
-    if (!product || product.status !== 'active' || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
+    if (!product || !(await canShop(product, req.user)) || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
 
     const gift = priceGiftWrap(it);
     const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color && giftKey(i) === giftKey(gift));

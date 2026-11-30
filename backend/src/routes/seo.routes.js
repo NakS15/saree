@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const Product  = require('../models/Product.model');
 const Category = require('../models/Category.model');
 const Vendor   = require('../models/Vendor.model');
+const Drop     = require('../models/Drop.model');
 
 const router = express.Router();
 // Applied per route: this router is mounted at '/', so router.use() would also count every API request
@@ -14,20 +15,22 @@ const esc = (s = '') => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>'
 const plain = (s = '', max = 300) => String(s).replace(/\s+/g, ' ').trim().slice(0, max);
 const image = (p) => (p.images?.find((i) => i.isPrimary) || p.images?.[0])?.url;
 
-const STATIC_PAGES = ['/', '/products', '/about', '/contact', '/shipping', '/returns', '/faqs', '/privacy', '/terms', '/seller-guidelines'];
+const STATIC_PAGES = ['/', '/products', '/drops', '/about', '/contact', '/shipping', '/returns', '/faqs', '/privacy', '/terms', '/seller-guidelines'];
 
 // GET /sitemap.xml
 router.get('/sitemap.xml', limit, async (req, res) => {
   const marketplace = process.env.MARKETPLACE === 'true';
-  const [products, categories, vendors] = await Promise.all([
+  const [products, categories, vendors, drops] = await Promise.all([
     Product.find({ status: 'active' }).select('slug updatedAt').sort('-updatedAt').limit(45000).lean(),
     Category.find({ isActive: true }).select('slug updatedAt').lean(),
     marketplace ? Vendor.find({ status: 'active' }).select('slug updatedAt').lean() : [],
+    Drop.find().select('slug updatedAt').lean(),
   ]);
   const url = (path, lastmod) => `<url><loc>${esc(site() + path)}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString()}</lastmod>` : ''}</url>`;
   const body = [
     ...STATIC_PAGES.filter((p) => marketplace || p !== '/seller-guidelines').map((p) => url(p)),
     ...categories.map((c) => url(`/category/${c.slug}`, c.updatedAt)),
+    ...drops.map((d) => url(`/drops/${d.slug}`, d.updatedAt)),
     ...vendors.map((v) => url(`/vendor/${v.slug}`, v.updatedAt)),
     ...products.map((p) => url(`/products/${p.slug}`, p.updatedAt)),
   ].join('');

@@ -172,6 +172,9 @@ export default function Navbar() {
               )}
             </div>
           ))}
+          <Link to="/drops" className="hidden lg:block text-[11px] font-medium uppercase tracking-[0.22em] text-ink hover:text-primary-700 whitespace-nowrap transition-colors">
+            Drops
+          </Link>
           <Link to="/products?isTrending=true" className="hidden lg:block text-[11px] font-medium uppercase tracking-[0.22em] text-gold-600 hover:text-gold-700 whitespace-nowrap transition-colors">
             Trending
           </Link>
@@ -191,6 +194,7 @@ export default function Navbar() {
           >
             <nav className="page-container py-4 space-y-1">
               <Link to="/products" className="block px-3 py-2.5 text-xs font-medium uppercase tracking-[0.2em] hover:bg-ethnic-cream">All Collections</Link>
+              <Link to="/drops" className="block px-3 py-2.5 text-xs font-medium uppercase tracking-[0.2em] hover:bg-ethnic-cream">Drops</Link>
               {categories.map((cat) => (
                 <Link key={cat._id} to={`/category/${cat.slug}`} className="block px-3 py-2.5 text-xs font-medium uppercase tracking-[0.2em] hover:bg-ethnic-cream">{cat.name.replace(/\s*Sarees$/i, '')}</Link>
               ))}

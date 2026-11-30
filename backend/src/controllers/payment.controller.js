@@ -18,6 +18,7 @@ const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
 const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
 const loyalty = require('../utils/loyalty');
+const { canShop } = require('../utils/drops');
 
 const cartSubtotal = (items) => items.reduce((sum, i) => sum + lineTotal(i), 0);
 // The checkout box starts the way the customer left it last time
@@ -69,7 +70,9 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
   const user = await User.findById(userId);
   const cart = await Cart.findOne({ user: userId }).populate('items.product');
   // Prices and stock always come from the live product, never from the cart snapshot.
-  const live = (cart?.items || []).filter((i) => i.product && i.product.status === 'active');
+  // Early-access shoppers may also buy pieces from a drop that hasn't launched yet.
+  const live = [];
+  for (const i of cart?.items || []) if (i.product && await canShop(i.product, user)) live.push(i);
   if (!live.length) throw new ErrorResponse('Cart is empty', 400);
   for (const i of live) {
     if (!Number.isInteger(i.quantity) || i.quantity < 1) throw new ErrorResponse('Invalid quantity in cart', 400);

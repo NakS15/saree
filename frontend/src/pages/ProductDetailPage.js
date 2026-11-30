@@ -237,8 +237,13 @@ export default function ProductDetailPage() {
               <span className="px-5 py-2.5 font-semibold text-gray-800 border-x border-gray-300">{qty}</span>
               <button onClick={() => setQty(Math.min(product.stock, qty + 1))} className="px-4 py-2.5 hover:bg-gray-100 text-lg font-medium transition-colors">+</button>
             </div>
-            <span className="text-xs text-gray-400">{product.stock} left in stock</span>
+            <span className={`text-xs ${product.stock > 0 && product.stock <= 3 ? 'text-primary-700 font-medium' : 'text-gray-400'}`}>
+              {product.stock === 0 ? 'Sold out' : product.stock <= 3 ? `Only ${product.stock} left` : `${product.stock} in stock`}
+            </span>
           </div>
+          {product.status === 'scheduled' && product.drop?.launchAt && (
+            <p className="text-sm bg-ethnic-silk px-3 py-2">Early access from the <Link to={`/drops/${product.drop.slug}`} className="underline">{product.drop.name}</Link> drop. It opens to everyone on {new Date(product.drop.launchAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST.</p>
+          )}
 
           {/* CTA buttons */}
           <div className="flex gap-2 sm:gap-3">

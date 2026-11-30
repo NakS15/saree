@@ -19,6 +19,9 @@ const CartPage       = lazy(() => import('./pages/CartPage'));
 const CheckoutPage   = lazy(() => import('./pages/CheckoutPage'));
 const WishlistPage   = lazy(() => import('./pages/WishlistPage'));
 const RewardsPage    = lazy(() => import('./pages/RewardsPage'));
+const DropsPage      = lazy(() => import('./pages/DropsPage'));
+const DropPage       = lazy(() => import('./pages/DropPage'));
+const VendorDrops    = lazy(() => import('./pages/vendor/DropsPage'));
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 const OrdersPage     = lazy(() => import('./pages/OrdersPage'));
 const OrderDetail    = lazy(() => import('./pages/OrderDetailPage'));
@@ -88,6 +91,8 @@ function App() {
           <Route path="terms" element={<TermsPage />} />
           <Route path="seller-guidelines" element={siteConfig.marketplace ? <SellerGuidelinesPage /> : <Navigate to="/about" replace />} />
           <Route path="cart" element={<CartPage />} />
+          <Route path="drops" element={<DropsPage />} />
+          <Route path="drops/:slug" element={<DropPage />} />
           <Route path="unsubscribe" element={<UnsubscribePage />} />
 
           {/* Customer protected routes */}
@@ -111,6 +116,7 @@ function App() {
             <Route path="products/edit/:id" element={<VendorAddProduct />} />
             <Route path="orders"      element={<VendorOrders />} />
             <Route path="analytics"   element={<VendorAnalytics />} />
+            <Route path="drops"       element={<VendorDrops />} />
             <Route path="kyc"         element={<VendorKYC />} />
             <Route path="settings"    element={<VendorSettings />} />
           </Route>

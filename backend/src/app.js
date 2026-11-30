@@ -35,6 +35,7 @@ const couponRoutes   = require('./routes/coupon.routes');
 const adminRoutes    = require('./routes/admin.routes');
 const newsletterRoutes = require('./routes/newsletter.routes');
 const seoRoutes      = require('./routes/seo.routes');
+const dropRoutes     = require('./routes/drop.routes');
 
 const app = express();
 
@@ -97,6 +98,7 @@ const sensitiveLimiter = () => rateLimit({
 });
 ['send-otp', 'verify-otp', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email-code'].forEach((p) => app.use(`/api/v1/auth/${p}`, sensitiveLimiter()));
 app.use('/api/v1/newsletter/subscribe', sensitiveLimiter());
+app.use('/api/v1/drops/:slug/notify', sensitiveLimiter());
 
 // ─── Body Parsing ─────────────────────────────────────────────────────────────
 app.use('/api/v1/payments/webhook/razorpay', express.raw({ type: 'application/json' }));
@@ -158,6 +160,7 @@ app.use(`${API}/upload`,     uploadRoutes);
 app.use(`${API}/coupons`,    couponRoutes);
 app.use(`${API}/admin`,      adminRoutes);
 app.use(`${API}/newsletter`, newsletterRoutes);
+app.use(`${API}/drops`,      dropRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use('*', (req, res) => res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` }));

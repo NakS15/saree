@@ -67,6 +67,13 @@ export default function ProductCard({ product, className = '' }) {
             </span>
           )}
 
+          {/* Scarcity: pieces are made in small numbers */}
+          {typeof product.stock === 'number' && product.stock <= 3 && (
+            <span className={`absolute bottom-3 left-3 text-[10px] uppercase tracking-[0.2em] px-2 py-1 ${product.stock === 0 ? 'bg-ink text-ivory' : 'bg-ivory/95 text-primary-700'}`}>
+              {product.stock === 0 ? 'Sold out' : `Only ${product.stock} left`}
+            </span>
+          )}
+
           {/* Wishlist button */}
           <button
             onClick={handleWishlist}

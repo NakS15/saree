@@ -7,6 +7,7 @@ const { cloudinary } = require('../config/cloudinary');
 const { recommendFor, recordView } = require('../utils/recommendations');
 const { GIFT_WRAP_PRICE } = require('../config/giftWrap');
 const { expandSearch } = require('../utils/fuzzySearch');
+const { canShop } = require('../utils/drops');
 const logger = require('../config/logger');
 
 const VENDOR_EDITABLE = [
@@ -33,11 +34,13 @@ exports.getProducts = async (req, res) => {
 
 // ─── GET /products/:slug ──────────────────────────────────────────────────────
 exports.getProduct = async (req, res, next) => {
-  const product = await Product.findOne({ slug: req.params.slug, status: 'active' })
+  const product = await Product.findOne({ slug: req.params.slug, status: { $in: ['active', 'scheduled'] } })
     .populate('vendor',   'businessName slug logo rating totalOrders returnPolicy')
-    .populate('category', 'name slug');
+    .populate('category', 'name slug')
+    .populate('drop', 'name slug launchAt earlyAccessAt launchedAt');
 
-  if (!product) return next(new ErrorResponse('Product not found', 404));
+  // Pieces in an upcoming drop are only visible to early-access shoppers until launch
+  if (!product || !(await canShop(product, req.user))) return next(new ErrorResponse('Product not found', 404));
 
   // Increment view count
   product.views = (product.views || 0) + 1;

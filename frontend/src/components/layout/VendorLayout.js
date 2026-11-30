@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   ChartBarIcon, ShoppingBagIcon, CubeIcon, CogIcon,
   DocumentTextIcon, Bars3Icon, XMarkIcon, ArrowLeftOnRectangleIcon,
-  HomeIcon, BellIcon, PresentationChartLineIcon,
+  HomeIcon, BellIcon, PresentationChartLineIcon, SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { logout } from '../../features/auth/authSlice';
 import siteConfig from '../../config/siteConfig';
@@ -14,6 +14,7 @@ const NAV = [
   { to: '/vendor/products',   label: 'Products',   icon: CubeIcon },
   { to: '/vendor/orders',     label: 'Orders',     icon: ShoppingBagIcon },
   { to: '/vendor/analytics',  label: 'Analytics',  icon: PresentationChartLineIcon },
+  { to: '/vendor/drops',      label: 'Drops',      icon: SparklesIcon },
   ...(siteConfig.marketplace ? [{ to: '/vendor/kyc', label: 'KYC', icon: DocumentTextIcon }] : []),
   { to: '/vendor/settings',   label: 'Settings',   icon: CogIcon },
 ];

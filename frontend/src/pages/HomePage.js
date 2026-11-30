@@ -11,6 +11,9 @@ import { ProductCardSkeleton } from '../components/ui/Skeletons';
 import { productService } from '../services';
 import RecommendedProducts from '../components/product/RecommendedProducts';
 import siteConfig from '../config/siteConfig';
+import { dropService } from '../services';
+import Countdown, { formatLaunch } from '../components/drops/Countdown';
+import NotifyForm from '../components/drops/NotifyForm';
 
 const single = !siteConfig.marketplace;
 
@@ -18,7 +21,7 @@ const HERO_SLIDES = [
   { eyebrow: 'The Bridal Edit', title: 'Heirloom weaves,', accent: 'made to be inherited.', subtitle: 'Banarasi and Kanjivaram sarees from master weavers, made for the moments that matter most.', cta: 'Discover Bridal', link: '/category/bridal-sarees', glow: '#5b1a22' },
   { eyebrow: 'Handloom Heritage', title: 'The hand behind', accent: 'every thread.', subtitle: 'Distinguished handloom pieces, sourced directly from India\'s master weavers.', cta: 'Explore Handloom', link: '/category/handloom-sarees', glow: '#143c37' },
   single
-    ? { eyebrow: 'The Latest Drop', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces, designed in our studio and released in small numbers.', cta: 'Shop the Drop', link: '/products?sort=-createdAt', glow: '#232a4d' }
+    ? { eyebrow: 'The Latest Drop', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces, designed in our studio and released in small numbers.', cta: 'See the Drops', link: '/drops', glow: '#232a4d' }
     : { eyebrow: 'Designer Ateliers', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces from independent designers, presented in considered collections.', cta: 'View Designer Sarees', link: '/category/designer-sarees', glow: '#232a4d' },
 ];
 
@@ -67,6 +70,12 @@ export default function HomePage() {
   const [featured,  setFeatured]  = useState([]);
   const [trending,  setTrending]  = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [nextDrop,  setNextDrop]  = useState(null);
+  const [clockOffset, setClockOffset] = useState(0);
+
+  useEffect(() => {
+    dropService.list().then((r) => { setNextDrop(r.data.data.upcoming[0] || null); setClockOffset(new Date(r.data.serverTime).getTime() - Date.now()); }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     Promise.all([productService.getFeatured(), productService.getTrending()])
@@ -113,6 +122,24 @@ export default function HomePage() {
           ))}
         </Swiper>
       </section>
+
+      {/* Next drop */}
+      {nextDrop && (
+        <section className="bg-ink text-ivory">
+          <div className="page-container py-10 md:py-12 flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
+            <div className="flex-1">
+              <p className="eyebrow !text-gold-300 mb-3">Next drop</p>
+              <h2 className="font-serif font-light text-3xl md:text-4xl !text-ivory">{nextDrop.name}</h2>
+              <p className="text-xs uppercase tracking-[0.2em] text-ivory/60 mt-3">{formatLaunch(nextDrop.launchAt)}</p>
+            </div>
+            <Countdown target={nextDrop.launchAt} offset={clockOffset} onDone={() => setNextDrop(null)} className="text-ivory" />
+            <div className="flex flex-col gap-3">
+              <NotifyForm slug={nextDrop.slug} dark />
+              <Link to={`/drops/${nextDrop.slug}`} className="text-xs uppercase tracking-[0.2em] underline underline-offset-4">View the drop</Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Assurances */}
       <section className="border-b border-gray-200">

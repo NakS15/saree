@@ -47,7 +47,8 @@ const productSchema = new mongoose.Schema({
   isFeatured: { type: Boolean, default: false },
   isTrending: { type: Boolean, default: false },
 
-  status:    { type: String, enum: ['draft', 'pending_approval', 'active', 'rejected', 'archived'], default: 'draft' },
+  status:    { type: String, enum: ['draft', 'pending_approval', 'scheduled', 'active', 'rejected', 'archived'], default: 'draft' },
+  drop:      { type: mongoose.Schema.Types.ObjectId, ref: 'Drop' },
   adminNote: String,
 
   rating:     { type: Number, default: 0, min: 0, max: 5 },

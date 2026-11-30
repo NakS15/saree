@@ -84,3 +84,14 @@ export const couponService = {
 export const userService = {
   getRewards: () => api.get('/users/rewards'),
 };
+
+export const dropService = {
+  list:        ()            => api.get('/drops'),
+  get:         (slug)        => api.get(`/drops/${slug}`),
+  notify:      (slug, body)  => api.post(`/drops/${slug}/notify`, body),
+  mine:        ()            => api.get('/drops/manage/mine'),
+  create:      (data)        => api.post('/drops/manage', data),
+  update:      (id, data)    => api.put(`/drops/manage/${id}`, data),
+  setProducts: (id, ids)     => api.put(`/drops/manage/${id}/products`, { productIds: ids }),
+  remove:      (id)          => api.delete(`/drops/manage/${id}`),
+};

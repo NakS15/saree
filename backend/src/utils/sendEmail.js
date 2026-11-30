@@ -151,6 +151,22 @@ const templates = {
       ${button(product.url, 'VIEW THE PIECE')}${footer(unsubscribeUrl)}`),
   }),
 
+  dropEarlyAccess: ({ drop, url }) => ({
+    subject: `Early access: ${drop.name} is open for you`,
+    html: simple(`Early access to ${esc(drop.name)}`, `
+      <p>You’re on the list, so you can shop <strong>${esc(drop.name)}</strong> before everyone else.</p>
+      <p>Sign in with this email address to see the pieces. It opens to everyone on ${new Date(drop.launchAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST.</p>
+      ${button(url, 'SHOP EARLY')}`),
+  }),
+
+  dropLive: ({ drop, url }) => ({
+    subject: `${drop.name} is live`,
+    html: simple(`${esc(drop.name)} is here`, `
+      <p>The drop you asked about is now live. Pieces are made in small numbers and may not come back once they sell out.</p>
+      ${drop.heroImage ? `<p><img src="${esc(drop.heroImage)}" alt="" style="width:100%;max-width:540px"></p>` : ''}
+      ${button(url, 'SHOP THE DROP')}`),
+  }),
+
   reviewRequest: ({ user, order, items, unsubscribeUrl }) => ({
     subject: `How are you enjoying your order #${order.orderNumber}?`,
     html: simple(`Hello ${esc(user.name)}`, `
