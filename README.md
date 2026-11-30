@@ -571,14 +571,17 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] Add a Cloudflare rule to **bypass cache for `/api/*`**.
 - [ ] Update `CLIENT_URL` (backend) and `REACT_APP_API_URL` (frontend, must end in `/api/v1`), then redeploy both. The frontend value is baked in at build time, so it needs a rebuild.
 - [ ] If the API is proxied through Cloudflare there are two proxy hops: change `app.set('trust proxy', 1)` in `backend/src/app.js` to the right hop count, or the rate limiter will treat all visitors as one IP.
-- [ ] Add a `sitemap.xml` (generated from categories and products) and reference it in `frontend/public/robots.txt`.
-- [ ] Add per-page titles, descriptions and share images for product and category pages (currently every page shares one title), plus product structured data (price, stock). The site renders in the browser, so consider pre-rendering later.
-- [ ] Set up **Google Merchant Center** if you want products to show in Google Shopping (needs a product feed and your policies).
+- [ ] **Sitemap rewrite on the Render frontend**: in the same Redirects/Rewrites screen add, *above* the `/*` rule, Source `/sitemap.xml` → Destination `https://<backend>/sitemap.xml`, Action **Rewrite**. Check that `https://<frontend>/sitemap.xml` shows XML. If Render refuses an external destination, instead submit `https://<backend>/sitemap.xml` in Search Console and change the `Sitemap:` line in `frontend/public/robots.txt`. *(built: the backend generates the sitemap from live products, categories and sellers)*
+- [ ] Add a `sitemap.xml` (generated from categories and products) and reference it in `frontend/public/robots.txt`. *(built; update the domain in robots.txt when you move to your own domain)*
+- [ ] Per-page titles, descriptions, share images and product structured data (price, stock, rating). *(built: `frontend/src/utils/useSEO.js`. Google renders the JavaScript; if you later need search engines other than Google/Bing, consider pre-rendering)*
+- [ ] Set up **Google Merchant Center** for free Google Shopping listings: add the feed URL `https://<backend>/feeds/google-merchant.xml` (scheduled fetch, daily), fill in your shipping and returns policies, and fix any item warnings it reports. *(built: the feed)*
 - [ ] Set up **Google Search Console** (add the domain, verify with a DNS record, submit the sitemap) and **Bing Webmaster Tools** (import from Search Console).
 
 ### G. After launch
-- [ ] Analytics (Google Analytics or similar).
-- [ ] Abandoned-cart emails.
+- [ ] **Analytics**: create a Google Analytics 4 property and/or a Meta Pixel, then set `REACT_APP_GA_ID` (e.g. `G-XXXXXXX`) and/or `REACT_APP_META_PIXEL_ID` on the frontend and rebuild. A cookie banner appears automatically and nothing loads until the visitor accepts. Page views, product views, add to cart, checkout and purchases are tracked. *(built)*
+- [ ] **Reminder emails** run every 15 minutes inside the backend: abandoned cart (after 1 hour and 1 day), wishlist price drops (3% or more) and restocks, and a review request 3 days after delivery. They need working SMTP and a backend that doesn't sleep (paid Render instance). Customers can switch them off from any reminder or their profile. If you ever run more than one backend instance, set `DISABLE_JOBS=true` on all but one. *(built)*
+- [ ] **Finishing add-on prices**: fall & pico ₹149, blouse stitching ₹899, gift wrap ₹99 per saree. Change them with `ADDON_FALL_PICO_PRICE`, `ADDON_BLOUSE_PRICE`, `ADDON_GIFT_WRAP_PRICE` on the backend. Agree with sellers that they do this work (it is shown on their orders and in their new-order email) and check with your CA whether stitching needs a different GST rate. *(built)*
+- [ ] **Guest cart**: shoppers can add to cart without an account; it merges into their account when they sign in at checkout. *(built)*
 - [ ] GST invoices.
 - [ ] Vendor analytics page (the sidebar link is hidden; the screen is still a placeholder).
 - [ ] Update react-router, i18next and zod when a safe upgrade window exists (advisories are low-exposure).
@@ -626,9 +629,12 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `CLOUDINARY_*` | Product and KYC image uploads |
 | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_BASE_URL` | Shipping |
 | `COD_NEW_ACCOUNT_LIMIT` | Optional, default 5000 |
+| `SITE_URL` | Optional. Public storefront address used in sitemaps, feeds and emails once you have your own domain (defaults to `CLIENT_URL`) |
+| `ADDON_FALL_PICO_PRICE`, `ADDON_BLOUSE_PRICE`, `ADDON_GIFT_WRAP_PRICE` | Optional finishing prices (defaults 149 / 899 / 99) |
+| `DISABLE_JOBS` | Optional. `true` stops the reminder email job on this instance |
 | `TURNSTILE_SECRET_KEY` | Optional. Enables the Cloudflare Turnstile bot check on login/register/forgot-password |
 
-**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`. Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`, `REACT_APP_GA_ID`, `REACT_APP_META_PIXEL_ID`, `REACT_APP_SITE_URL` (your own domain, for canonical links). Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
 
 **Run the automated tests** (needs a local MongoDB; uses the separate database `sareebazaar_test`, set `MONGO_URI_TEST` to change it). The same tests run on every push through GitHub Actions (`.github/workflows/ci.yml`):
 
@@ -668,8 +674,8 @@ Current state
 - Backend: backend/src (controllers, routes, models, middleware, utils, config).
 - Business details and policy numbers live in frontend/src/config/siteConfig.js.
 - Info pages are in frontend/src/pages/InfoPages.js; seller screens in frontend/src/pages/vendor; admin screens in frontend/src/pages/admin.
-- Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed / export-subscribers; payment recovery (PendingPayment record plus signed Razorpay webhook creates the order if the browser never confirms, idempotent, auto-refund if stock ran out); order, shipping and seller emails (backend/src/utils/notify.js); private KYC documents (stored in the database, owner/admin only, magic-byte checked); privacy-trimmed public seller storefront; newsletter sign-up with signed unsubscribe links; optional Cloudflare Turnstile on auth forms; automated backend tests (Jest + supertest in backend/tests) and a GitHub Actions workflow.
-- Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; no sitemap.xml; no per-page SEO tags or product structured data; Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no admin 2FA; no frontend tests.
+- Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed / export-subscribers; payment recovery (PendingPayment record plus signed Razorpay webhook creates the order if the browser never confirms, idempotent, auto-refund if stock ran out); order, shipping and seller emails (backend/src/utils/notify.js); private KYC documents (stored in the database, owner/admin only, magic-byte checked); privacy-trimmed public seller storefront; newsletter sign-up with signed unsubscribe links; optional Cloudflare Turnstile on auth forms; automated backend tests (Jest + supertest in backend/tests) and a GitHub Actions workflow; personalised "Picked for you" suggestions (backend/src/utils/recommendations.js); guest cart merged at sign-in; per-page SEO + product structured data (frontend/src/utils/useSEO.js), sitemap, Google Merchant feed and share-preview links (backend/src/routes/seo.routes.js); reminder emails job (backend/src/jobs/reminders.js) with signed opt-out; finishing add-ons fall & pico / blouse stitching / gift wrap (backend/src/config/addons.js); GA4 + Meta Pixel behind a cookie consent banner (frontend/src/utils/analytics.js).
+- Known gaps: vendor payouts are not built; vendor analytics screen is a placeholder; GST invoices not built; WhatsApp notifications not built; no loyalty/referral programme; Cloudinary uploads untested with live keys; phone OTP signup cannot create new accounts (a user needs an email); no admin 2FA; no frontend unit tests (a Playwright walkthrough was run manually, not committed).
 
 Rules
 - Never ask me to paste passwords, API keys or database connection strings into the chat. For anything needing a secret, give me a command that prompts me locally (for example `read -s`) and tell me to type it in my own terminal.
@@ -682,7 +688,7 @@ My request:
 ```
 
 **Example requests to add after the prompt**
-- "Build the sitemap and per-page SEO tags and product structured data."
+- "Build GST invoices for each order."
 - "Design and build vendor payouts using Razorpay Route."
 - "Set up Sentry and an uptime check, and tell me what to click."
 - "Adjust the backend for Cloudflare in front of Render, and walk me through the DNS setup."
