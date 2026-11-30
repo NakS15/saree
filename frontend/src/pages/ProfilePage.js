@@ -5,11 +5,12 @@ import { toast } from 'react-toastify';
 import { updateUser } from '../features/auth/authSlice';
 import { uploadService } from '../services';
 import api from '../services/api';
+import TwoFactorCard from '../components/auth/TwoFactorCard';
 
 export default function ProfilePage() {
   const dispatch = useDispatch();
   const { user } = useSelector((s) => s.auth);
-  const [tab,     setTab]    = useState('profile');
+  const [tab,     setTab]    = useState(new URLSearchParams(window.location.search).get('tab') === 'security' ? 'security' : 'profile');
   const [uploading, setUploading] = useState(false);
 
   const { register, handleSubmit, reset } = useForm({ defaultValues: { name: user?.name, phone: user?.phone } });
@@ -139,6 +140,7 @@ export default function ProfilePage() {
           </form>
         </div>
       )}
+      {tab === 'security' && <TwoFactorCard />}
     </div>
   );
 }

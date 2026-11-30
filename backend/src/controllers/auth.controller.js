@@ -42,8 +42,17 @@ const sendTokens = async (user, statusCode, res) => {
         avatar:          user.avatar,
         isEmailVerified: user.isEmailVerified,
         isPhoneVerified: user.isPhoneVerified,
+        twoFactorEnabled: user.twoFactorEnabled,
       },
     });
+};
+
+// Every way of signing in (password, phone code, password reset) goes through here.
+// With two-factor on, the reply is a short-lived ticket that only /auth/2fa/verify accepts, not a session.
+const signIn = async (user, res) => {
+  if (!user.twoFactorEnabled) return sendTokens(user, 200, res);
+  const tempToken = jwt.sign({ id: user._id, purpose: '2fa' }, process.env.JWT_SECRET, { expiresIn: '5m' });
+  res.status(200).json({ success: true, twoFactorRequired: true, tempToken });
 };
 
 // ─── Register ─────────────────────────────────────────────────────────────────
@@ -78,7 +87,7 @@ exports.login = async (req, res, next) => {
 
   if (!user.isActive) return next(new ErrorResponse('Account has been suspended. Contact support.', 403));
 
-  await sendTokens(user, 200, res);
+  await signIn(user, res);
 };
 
 // ─── Logout ───────────────────────────────────────────────────────────────────
@@ -206,7 +215,7 @@ exports.verifyOTP = async (req, res, next) => {
 
   user.isPhoneVerified = true; user.phoneOTP = undefined; user.phoneOTPExpire = undefined; user.phoneOTPAttempts = 0;
   await user.save({ validateBeforeSave: false });
-  await sendTokens(user, 200, res);
+  await signIn(user, res);
 };
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
@@ -236,7 +245,90 @@ exports.resetPassword = async (req, res, next) => {
   user.passwordResetExpire = undefined;
   await user.save();
 
-  await sendTokens(user, 200, res);
+  await signIn(user, res);
+};
+
+// ─── Two-factor sign-in ───────────────────────────────────────────────────────
+const totp = require('../utils/totp');
+const TWO_FA_FIELDS = '+twoFactorSecret +twoFactorPending +twoFactorRecovery +twoFactorLastStep +twoFactorAttempts +twoFactorLockedUntil';
+const TWO_FA_MAX_ATTEMPTS = 5;
+
+// Accepts a current authenticator code or an unused recovery code. Records the use so neither works twice.
+const checkSecondFactor = (user, code) => {
+  const step = totp.verify(totp.decrypt(user.twoFactorSecret), code, user.twoFactorLastStep ?? -1);
+  if (step !== null) { user.twoFactorLastStep = step; return true; }
+  const hashed = totp.hashRecovery(code);
+  const idx = String(code || '').length >= 10 ? (user.twoFactorRecovery || []).indexOf(hashed) : -1;
+  if (idx === -1) return false;
+  user.twoFactorRecovery.splice(idx, 1);
+  return true;
+};
+
+// POST /auth/2fa/verify  { tempToken, code }: second step of signing in
+exports.verifyTwoFactor = async (req, res, next) => {
+  const invalid = () => next(new ErrorResponse('That code did not work. Check the time on your phone, or use a recovery code.', 401));
+  let decoded;
+  try { decoded = jwt.verify(String(req.body.tempToken || ''), process.env.JWT_SECRET); } catch { decoded = null; }
+  if (!decoded || decoded.purpose !== '2fa') return next(new ErrorResponse('Sign-in expired. Please enter your password again.', 401));
+
+  const user = await User.findById(decoded.id).select(TWO_FA_FIELDS);
+  if (!user || !user.isActive || !user.twoFactorEnabled) return invalid();
+  if (user.twoFactorLockedUntil > Date.now()) return next(new ErrorResponse('Too many wrong codes. Try again in 15 minutes.', 429));
+
+  if (!checkSecondFactor(user, req.body.code)) {
+    user.twoFactorAttempts = (user.twoFactorAttempts || 0) + 1;
+    if (user.twoFactorAttempts >= TWO_FA_MAX_ATTEMPTS) { user.twoFactorLockedUntil = Date.now() + 15 * 60 * 1000; user.twoFactorAttempts = 0; }
+    await user.save({ validateBeforeSave: false });
+    return invalid();
+  }
+  user.twoFactorAttempts = 0; user.twoFactorLockedUntil = undefined;
+  if ((user.twoFactorRecovery || []).length <= 2) logger.warn(`User ${user._id} has ${user.twoFactorRecovery.length} 2FA recovery codes left`);
+  await sendTokens(user, 200, res); // saves the user, including the used step / recovery code
+};
+
+// POST /auth/2fa/setup: makes a new secret and returns it with a QR code; not active until confirmed
+exports.setupTwoFactor = async (req, res, next) => {
+  const user = await User.findById(req.user.id).select(TWO_FA_FIELDS);
+  if (user.twoFactorEnabled) return next(new ErrorResponse('Two-factor sign-in is already on', 400));
+  const secret = totp.generateSecret();
+  user.twoFactorPending = totp.encrypt(secret);
+  await user.save({ validateBeforeSave: false });
+
+  const otpauthUrl = totp.otpauthUrl({ secret, account: user.email || user.phone || String(user._id), issuer: require('../config/brand').brand() });
+  let qr = null;
+  try { qr = await require('qrcode').toDataURL(otpauthUrl, { margin: 1, width: 220 }); } catch { /* the secret can be typed in instead */ }
+  res.status(200).json({ success: true, data: { secret, otpauthUrl, qr } });
+};
+
+// POST /auth/2fa/enable  { code }: confirms the app is set up; returns recovery codes, shown only this once
+exports.enableTwoFactor = async (req, res, next) => {
+  const user = await User.findById(req.user.id).select(TWO_FA_FIELDS);
+  if (user.twoFactorEnabled) return next(new ErrorResponse('Two-factor sign-in is already on', 400));
+  if (!user.twoFactorPending) return next(new ErrorResponse('Start the setup first', 400));
+  const secret = totp.decrypt(user.twoFactorPending);
+  const step = totp.verify(secret, req.body.code);
+  if (step === null) return next(new ErrorResponse('That code did not work. Check the time on your phone and try the newest code.', 400));
+
+  const recoveryCodes = totp.newRecoveryCodes();
+  Object.assign(user, {
+    twoFactorEnabled: true, twoFactorSecret: user.twoFactorPending, twoFactorPending: undefined,
+    twoFactorLastStep: step, twoFactorRecovery: recoveryCodes.map(totp.hashRecovery), twoFactorAttempts: 0,
+  });
+  await user.save({ validateBeforeSave: false });
+  logger.info(`2FA enabled for user ${user._id}`);
+  res.status(200).json({ success: true, data: { recoveryCodes } });
+};
+
+// POST /auth/2fa/disable  { password, code }: needs both, so a session left open on a shared computer cannot turn it off
+exports.disableTwoFactor = async (req, res, next) => {
+  const user = await User.findById(req.user.id).select(`+password ${TWO_FA_FIELDS}`);
+  if (!user.twoFactorEnabled) return next(new ErrorResponse('Two-factor sign-in is not on', 400));
+  if (!(await user.matchPassword(String(req.body.password || '')))) return next(new ErrorResponse('Wrong password', 400));
+  if (!checkSecondFactor(user, req.body.code)) return next(new ErrorResponse('That code did not work', 400));
+  Object.assign(user, { twoFactorEnabled: false, twoFactorSecret: undefined, twoFactorRecovery: undefined, twoFactorLastStep: undefined });
+  await user.save({ validateBeforeSave: false });
+  logger.info(`2FA disabled for user ${user._id}`);
+  res.status(200).json({ success: true, message: 'Two-factor sign-in turned off' });
 };
 
 // ─── Get Me ───────────────────────────────────────────────────────────────────

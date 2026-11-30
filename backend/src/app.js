@@ -96,7 +96,7 @@ const sensitiveLimiter = () => rateLimit({
   max: parseInt(process.env.SENSITIVE_RATE_LIMIT_MAX) || 10,
   message: { success: false, message: 'Too many attempts, please try again later.' },
 });
-['send-otp', 'verify-otp', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email-code'].forEach((p) => app.use(`/api/v1/auth/${p}`, sensitiveLimiter()));
+['send-otp', 'verify-otp', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email-code', '2fa/verify', '2fa/disable'].forEach((p) => app.use(`/api/v1/auth/${p}`, sensitiveLimiter()));
 app.use('/api/v1/newsletter/subscribe', sensitiveLimiter());
 app.use('/api/v1/drops/:slug/notify', sensitiveLimiter());
 

@@ -15,6 +15,7 @@ exports.protect = async (req, res, next) => {
   if (!token) return next(new ErrorResponse('Not authenticated', 401));
 
   const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  if (decoded.purpose) return next(new ErrorResponse('Not authenticated', 401)); // e.g. a half-finished two-factor sign-in
   const user = await User.findById(decoded.id).select('-password -refreshToken');
   if (!user) return next(new ErrorResponse('User not found', 401));
   if (!user.isActive) return next(new ErrorResponse('Account suspended', 403));
@@ -27,6 +28,11 @@ exports.protect = async (req, res, next) => {
 exports.authorize = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user?.role)) {
     return next(new ErrorResponse(`Role '${req.user?.role}' is not authorized for this action`, 403));
+  }
+  // REQUIRE_2FA_ROLES=admin (or admin,vendor) keeps those tools locked until the account has two-factor sign-in on
+  const mustHave2FA = (process.env.REQUIRE_2FA_ROLES || '').split(',').map((r) => r.trim()).includes(req.user.role);
+  if (mustHave2FA && !req.user.twoFactorEnabled) {
+    return next(new ErrorResponse('Turn on two-factor sign-in (Profile → Security) to use these tools', 403));
   }
   next();
 };
@@ -46,7 +52,7 @@ exports.optionalAuth = async (req, res, next) => {
 
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = await User.findById(decoded.id).select('-password');
+      if (!decoded.purpose) req.user = await User.findById(decoded.id).select('-password');
     }
   } catch { /* ignore */ }
   next();

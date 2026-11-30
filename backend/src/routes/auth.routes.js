@@ -29,4 +29,9 @@ router.post('/forgot-password', verifyTurnstile,        ctrl.forgotPassword);
 router.put ('/reset-password/:token',                  ctrl.resetPassword);
 router.get ('/me',              protect,               ctrl.getMe);
 
+router.post('/2fa/verify',                             ctrl.verifyTwoFactor);
+router.post('/2fa/setup',       protect,               ctrl.setupTwoFactor);
+router.post('/2fa/enable',      protect,               ctrl.enableTwoFactor);
+router.post('/2fa/disable',     protect,               ctrl.disableTwoFactor);
+
 module.exports = router;

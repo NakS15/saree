@@ -69,6 +69,11 @@ export default function AdminLayout() {
           </h1>
         </header>
         <main className="flex-1 overflow-y-auto p-6">
+          {user && !user.twoFactorEnabled && (
+            <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-700">
+              Protect this admin account: <Link to="/profile?tab=security" className="font-semibold underline">turn on two-factor sign-in</Link>.
+            </p>
+          )}
           <Outlet />
         </main>
       </div>

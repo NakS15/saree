@@ -7,10 +7,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
-import { login, verifyOTP } from '../../features/auth/authSlice';
+import { login, verifyOTP, verifyTwoFactor } from '../../features/auth/authSlice';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
+import siteConfig from '../../config/siteConfig';
 
 const schema = z.object({
   email:    z.string().email('Valid email required'),
@@ -31,6 +32,8 @@ export default function LoginPage() {
   const [otpLoad, setOtpLoad]   = useState(false);
   const [captcha, setCaptcha]   = useState('');
   const [captchaKey, setCaptchaKey] = useState(0);
+  const [ticket,  setTicket]    = useState(''); // set when the password was right and an authenticator code is needed
+  const [code,    setCode]      = useState('');
 
   // Only same-site paths, so a crafted link can't bounce users to another website
   const rawRedirect = params.get('redirect') || '/';
@@ -47,10 +50,17 @@ export default function LoginPage() {
   };
   const refreshCaptcha = () => { setCaptcha(''); setCaptchaKey((k) => k + 1); };
 
+  // Either finishes signing in, or moves on to the authenticator-code step
+  const afterFirstStep = (result) => {
+    if (result.error) return false;
+    if (result.payload?.twoFactorRequired) setTicket(result.payload.tempToken); else navigate(redirect);
+    return true;
+  };
+
   const onEmailLogin = async (data) => {
     if (needCaptcha()) return;
     const result = await dispatch(login({ ...data, turnstileToken: captcha }));
-    if (!result.error) navigate(redirect); else refreshCaptcha();
+    if (!afterFirstStep(result)) refreshCaptcha();
   };
 
   const handleSendOTP = async () => {
@@ -63,9 +73,30 @@ export default function LoginPage() {
   };
 
   const handleVerifyOTP = async () => {
-    const result = await dispatch(verifyOTP({ phone, otp }));
-    if (!result.error) navigate(redirect);
+    afterFirstStep(await dispatch(verifyOTP({ phone, otp })));
   };
+
+  const onCode = async (e) => {
+    e.preventDefault();
+    const result = await dispatch(verifyTwoFactor({ tempToken: ticket, code: code.trim() }));
+    if (!result.error) navigate(redirect);
+    else if (/expired/i.test(result.payload || '')) { setTicket(''); setCode(''); refreshCaptcha(); }
+  };
+
+  if (ticket) return (
+    <div className="min-h-screen bg-ethnic-cream flex items-center justify-center py-12 px-4">
+      <form onSubmit={onCode} className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 md:p-10 space-y-4">
+        <h1 className="font-serif text-2xl font-medium text-ink text-center">Enter your code</h1>
+        <p className="text-sm text-gray-500 text-center">Open your authenticator app and type the 6-digit code for {siteConfig.brand}. Lost your phone? Use one of your recovery codes instead.</p>
+        <input value={code} onChange={(e) => setCode(e.target.value.slice(0, 11))} autoFocus autoComplete="one-time-code" inputMode="text"
+          placeholder="123456" aria-label="Authenticator or recovery code" className="input-field tracking-widest text-center text-xl" />
+        <button type="submit" disabled={code.trim().length < 6 || loading} className="btn-primary w-full py-3.5">
+          {loading ? 'Checking...' : 'Sign in'}
+        </button>
+        <button type="button" onClick={() => { setTicket(''); setCode(''); refreshCaptcha(); }} className="text-sm text-gray-500 w-full text-center">Back</button>
+      </form>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-ethnic-cream flex items-center justify-center py-12 px-4">

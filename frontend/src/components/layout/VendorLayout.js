@@ -107,6 +107,11 @@ export default function VendorLayout() {
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          {user && !user.twoFactorEnabled && (
+            <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-700">
+              Protect your shop account: <Link to="/profile?tab=security" className="font-semibold underline">turn on two-factor sign-in</Link>.
+            </p>
+          )}
           <Outlet />
         </main>
       </div>

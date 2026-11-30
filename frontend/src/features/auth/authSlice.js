@@ -32,6 +32,17 @@ export const verifyOTP = createAsyncThunk('auth/verifyOTP', async (data, { rejec
   }
 });
 
+// Second step when the account has two-factor sign-in: { tempToken, code }
+export const verifyTwoFactor = createAsyncThunk('auth/verifyTwoFactor', async (data, { rejectWithValue }) => {
+  try {
+    const res = await api.post('/auth/2fa/verify', data);
+    return res.data;
+  } catch (err) {
+    toast.error(err.response?.data?.message || 'That code did not work');
+    return rejectWithValue(err.response?.data?.message);
+  }
+});
+
 export const logout = createAsyncThunk('auth/logout', async (_, { rejectWithValue }) => {
   try {
     await api.post('/auth/logout');
@@ -65,6 +76,7 @@ const authSlice = createSlice({
     const handleRejected  = (state) => { state.loading = false; };
     const handleAuthFulfilled = (state, action) => {
       state.loading     = false;
+      if (action.payload.twoFactorRequired) return; // signed in only after the code step
       state.user        = action.payload.user;
       state.accessToken = action.payload.accessToken;
       if (action.payload.accessToken) localStorage.setItem('accessToken', action.payload.accessToken);
@@ -80,6 +92,9 @@ const authSlice = createSlice({
       .addCase(verifyOTP.pending,    handlePending)
       .addCase(verifyOTP.rejected,   handleRejected)
       .addCase(verifyOTP.fulfilled,  handleAuthFulfilled)
+      .addCase(verifyTwoFactor.pending,   handlePending)
+      .addCase(verifyTwoFactor.rejected,  handleRejected)
+      .addCase(verifyTwoFactor.fulfilled, handleAuthFulfilled)
       .addCase(logout.fulfilled, (state) => {
         state.user = null; state.accessToken = null;
         localStorage.removeItem('accessToken');

@@ -50,6 +50,15 @@ const userSchema = new mongoose.Schema({
   passwordResetToken: { type: String, select: false },
   passwordResetExpire: { type: Date, select: false },
 
+  // Two-factor sign-in with an authenticator app (see utils/totp.js). Secrets are encrypted; recovery codes hashed.
+  twoFactorEnabled:  { type: Boolean, default: false },
+  twoFactorSecret:   { type: String, select: false },
+  twoFactorPending:  { type: String, select: false }, // set during setup, until the first code confirms it
+  twoFactorRecovery: { type: [String], select: false },
+  twoFactorLastStep: { type: Number, select: false },
+  twoFactorAttempts: { type: Number, default: 0, select: false },
+  twoFactorLockedUntil: { type: Date, select: false },
+
   lastLogin: Date,
   // Loyalty: 1 point = ₹1. Changed only through utils/loyalty.js, which also writes the history.
   points:       { type: Number, default: 0 },

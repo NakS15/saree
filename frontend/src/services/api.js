@@ -28,7 +28,7 @@ api.interceptors.response.use(
     const original = err.config;
 
     // Sign-in and refresh calls report their own 401s; every other call (including /auth/me) gets one refresh attempt
-    const isAuthCall = /\/auth\/(login|register|refresh-token|verify-otp|forgot-password|reset-password)/.test(original?.url || '');
+    const isAuthCall = /\/auth\/(login|register|refresh-token|verify-otp|forgot-password|reset-password|2fa\/verify)/.test(original?.url || '');
     if (err.response?.status === 401 && original && !original._retry && !isAuthCall) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => failedQueue.push({ resolve, reject }))
