@@ -5,6 +5,7 @@ const ErrorResponse = require('../utils/errorResponse');
 const pick = require('../utils/pick');
 const { cloudinary } = require('../config/cloudinary');
 const { recommendFor, recordView } = require('../utils/recommendations');
+const { GIFT_WRAP_PRICE } = require('../config/giftWrap');
 const logger = require('../config/logger');
 
 const VENDOR_EDITABLE = [
@@ -48,7 +49,7 @@ exports.getProduct = async (req, res, next) => {
     status:   'active',
   }).limit(8).select('name slug price compareAtPrice images rating numReviews vendor attributes');
 
-  res.status(200).json({ success: true, data: product, related });
+  res.status(200).json({ success: true, data: product, related, giftWrapPrice: GIFT_WRAP_PRICE });
 };
 
 // ─── GET /products/recommended ───

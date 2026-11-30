@@ -16,8 +16,9 @@ const ErrorResponse = require('../utils/errorResponse');
 const sendEmail     = require('../utils/sendEmail');
 const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
+const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
 
-const cartSubtotal = (items) => items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+const cartSubtotal = (items) => items.reduce((sum, i) => sum + lineTotal(i), 0);
 
 const razorpay = razorpayConfigured
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
@@ -74,7 +75,9 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
   const address = user.addresses.id(shippingAddressId);
   if (!address) throw new ErrorResponse('Shipping address not found', 400);
 
-  const subtotal       = live.reduce((s, i) => s + i.product.price * i.quantity, 0);
+  // Gift wrap is re-priced from the current price, like the sarees themselves
+  const priced = live.map((i) => ({ item: i, gift: priceGiftWrap(i) }));
+  const subtotal       = priced.reduce((s, { item, gift }) => s + (item.product.price + gift.giftWrapPrice) * item.quantity, 0);
   const shippingCharge = shippingOption === 'express' ? 199 : (subtotal >= 999 ? 0 : 99);
   const tax            = Math.round(subtotal * 0.05);
   let   discount       = 0;
@@ -96,7 +99,7 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
 
   const totalAmount = subtotal + shippingCharge + tax - discount;
 
-  const items = live.map((item) => ({
+  const items = priced.map(({ item, gift }) => ({
     product:  item.product._id,
     vendor:   item.product.vendor,
     name:     item.product.name,
@@ -104,6 +107,7 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
     price:    item.product.price,
     quantity: item.quantity,
     color:    item.color,
+    ...gift,
   }));
 
   return { user, subtotal, address, shippingCharge, tax, discount, couponDoc, totalAmount, items };

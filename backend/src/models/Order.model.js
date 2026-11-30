@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { giftWrapFields } = require('../config/giftWrap');
 
 const orderItemSchema = new mongoose.Schema({
   product:  { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
@@ -8,6 +9,7 @@ const orderItemSchema = new mongoose.Schema({
   price:    { type: Number, required: true },
   quantity: { type: Number, required: true, min: 1 },
   color:    String,
+  ...giftWrapFields, // giftWrapPrice is per piece, on top of price
 }, { _id: false });
 
 const statusHistorySchema = new mongoose.Schema({

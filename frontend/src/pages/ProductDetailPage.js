@@ -32,6 +32,9 @@ export default function ProductDetailPage() {
   const [selColor,  setSelColor]  = useState('');
   const [tab,       setTab]       = useState('description');
   const [addingCart,setAddingCart]= useState(false);
+  const [giftWrapPrice, setGiftWrapPrice] = useState(null);
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
 
   const productImages = (product?.images || []).map((i) => i.url);
   useSEO(product ? {
@@ -76,6 +79,8 @@ export default function ProductDetailPage() {
       .then((res) => {
         setProduct(res.data.data);
         setRelated(res.data.related || []);
+        setGiftWrapPrice(res.data.giftWrapPrice ?? null);
+        setGiftWrap(false); setGiftMessage('');
         track('view_item', { currency: 'INR', value: res.data.data.price, items: [gaItem(res.data.data)] });
         dispatch(addRecentlyViewed(res.data.data));
         if (res.data.data.colors?.length) setSelColor(res.data.data.colors[0]);
@@ -87,7 +92,7 @@ export default function ProductDetailPage() {
   const handleAddToCart = async () => {
     setAddingCart(true);
     try {
-      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor, product })).unwrap();
+      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor, product, giftWrap, giftMessage, giftWrapPrice: giftWrapPrice || 0 })).unwrap();
       dispatch(openCartDrawer());
       return true;
     } catch (err) { toast.error(err || 'Failed to add to cart'); return false; }
@@ -205,6 +210,21 @@ export default function ProductDetailPage() {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Gift wrap */}
+          {giftWrapPrice != null && (
+            <div className="border border-gray-200 rounded-xl p-4">
+              <label className="flex items-center gap-3 text-sm cursor-pointer">
+                <input type="checkbox" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} />
+                <span className="flex-1">Gift wrap this saree <span className="text-gray-500">with a handwritten note</span></span>
+                <span className="text-gray-700">+{formatPrice(giftWrapPrice)}</span>
+              </label>
+              {giftWrap && (
+                <input className="input-field !py-2 mt-3" maxLength={150} placeholder="Gift message (optional)"
+                  value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
+              )}
             </div>
           )}
 

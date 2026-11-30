@@ -1,10 +1,12 @@
 const mongoose = require('mongoose');
+const { giftWrapFields } = require('../config/giftWrap');
 
 const cartItemSchema = new mongoose.Schema({
   product:  { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   quantity: { type: Number, required: true, min: 1, default: 1 },
   price:    { type: Number, required: true },
   color:    String,
+  ...giftWrapFields,
 }, { timestamps: true });
 
 const cartSchema = new mongoose.Schema({

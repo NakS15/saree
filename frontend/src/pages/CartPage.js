@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { MinusIcon, PlusIcon, TrashIcon, TagIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { removeFromCart, updateCartItem, applyCoupon, selectCartItems, selectCartSubtotal } from '../features/cart/cartSlice';
-import { formatPrice } from '../utils/helpers';
+import { formatPrice, unitPrice } from '../utils/helpers';
 import RecommendedProducts from '../components/product/RecommendedProducts';
 
 export default function CartPage() {
@@ -64,6 +64,7 @@ export default function CartPage() {
                       {item.product?.attributes?.fabric && (
                         <p className="text-xs text-gray-500">Fabric: {item.product.attributes.fabric}</p>
                       )}
+                      {item.giftWrap && <p className="text-xs text-gray-500">Gift wrapped (+{formatPrice(item.giftWrapPrice)}){item.giftMessage ? `: “${item.giftMessage}”` : ''}</p>}
                     </div>
                     <button onClick={() => dispatch(removeFromCart(item._id))}
                       className="text-red-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-colors shrink-0 h-fit">
@@ -84,8 +85,8 @@ export default function CartPage() {
                       </button>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-gray-900">{formatPrice(item.price * item.quantity)}</p>
-                      {item.quantity > 1 && <p className="text-xs text-gray-400">{formatPrice(item.price)} each</p>}
+                      <p className="font-bold text-gray-900">{formatPrice(unitPrice(item) * item.quantity)}</p>
+                      {item.quantity > 1 && <p className="text-xs text-gray-400">{formatPrice(unitPrice(item))} each</p>}
                     </div>
                   </div>
                 </div>

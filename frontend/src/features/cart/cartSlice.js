@@ -2,10 +2,11 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { track, gaItem } from '../../utils/analytics';
+import { unitPrice, giftKey } from '../../utils/helpers';
 
-const trackAdd = (product, quantity) => {
+const trackAdd = (product, quantity, gift) => {
   if (!product) return;
-  const item = gaItem(product, quantity);
+  const item = gaItem({ ...product, ...gift }, quantity);
   track('add_to_cart', { currency: 'INR', value: item.price * quantity, items: [item] });
 };
 
@@ -14,7 +15,7 @@ const GUEST_KEY = 'guestCart';
 const MAX_QTY = 10;
 const loadGuest = () => { try { return JSON.parse(localStorage.getItem(GUEST_KEY)) || []; } catch { return []; } };
 const saveGuest = (items) => localStorage.setItem(GUEST_KEY, JSON.stringify(items));
-const guestCart = (items) => ({ items, subtotal: items.reduce((s, i) => s + i.price * i.quantity, 0) });
+const guestCart = (items) => ({ items, subtotal: items.reduce((s, i) => s + unitPrice(i) * i.quantity, 0) });
 const isGuest = (getState) => !getState().auth.user;
 
 export const fetchCart = createAsyncThunk('cart/fetchCart', async (_, { getState }) => {
@@ -28,35 +29,36 @@ export const syncCartAfterSignIn = createAsyncThunk('cart/syncAfterSignIn', asyn
   const guestItems = loadGuest();
   if (!guestItems.length) return (await api.get('/cart')).data.data;
   const res = await api.post('/cart/merge', {
-    items: guestItems.map((i) => ({ productId: i.product._id, quantity: i.quantity, color: i.color })),
+    items: guestItems.map((i) => ({ productId: i.product._id, quantity: i.quantity, color: i.color, giftWrap: !!i.giftWrap, giftMessage: i.giftMessage })),
   });
   localStorage.removeItem(GUEST_KEY);
   if (res.data.skipped?.length) toast.info(`${res.data.skipped.join(', ')} is no longer available and was removed from your cart.`);
   return res.data.data;
 });
 
-export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, quantity = 1, color, product }, { getState, rejectWithValue }) => {
+export const addToCart = createAsyncThunk('cart/addToCart', async ({ productId, quantity = 1, color, product, giftWrap = false, giftMessage, giftWrapPrice = 0 }, { getState, rejectWithValue }) => {
+  const gift = giftWrap ? { giftWrap: true, giftMessage: (giftMessage || '').trim().slice(0, 150), giftWrapPrice } : { giftWrap: false };
   if (isGuest(getState)) {
     if (!product) return rejectWithValue('Please sign in to add this item');
     const items = loadGuest();
-    const idx = items.findIndex((i) => i.product._id === productId && i.color === color);
+    const idx = items.findIndex((i) => i.product._id === productId && i.color === color && giftKey(i) === giftKey(gift));
     const qty = (idx > -1 ? items[idx].quantity : 0) + quantity;
     const inCart = items.filter((i) => i.product._id === productId).reduce((s, i) => s + i.quantity, 0) + quantity;
     if (qty > MAX_QTY || (typeof product.stock === 'number' && inCart > product.stock)) return rejectWithValue('Not enough stock for that quantity');
     if (idx > -1) items[idx].quantity = qty;
     else items.push({
-      _id: `guest-${Date.now()}`, quantity, price: product.price, color,
+      _id: `guest-${Date.now()}`, quantity, price: product.price, color, ...gift,
       product: { _id: product._id, name: product.name, slug: product.slug, price: product.price, stock: product.stock, images: product.images?.slice(0, 1), attributes: { fabric: product.attributes?.fabric } },
     });
     saveGuest(items);
     toast.success('Added to cart!');
-    trackAdd(product, quantity);
+    trackAdd(product, quantity, gift);
     return guestCart(items);
   }
   try {
-    const res = await api.post('/cart/add', { productId, quantity, color });
+    const res = await api.post('/cart/add', { productId, quantity, color, giftWrap: gift.giftWrap, giftMessage: gift.giftMessage });
     toast.success('Added to cart!');
-    trackAdd(product, quantity);
+    trackAdd(product, quantity, gift);
     return res.data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to add to cart');

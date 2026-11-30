@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import { selectCartItems, selectCartSubtotal, resetCart } from '../features/cart/cartSlice';
 import { paymentService } from '../services';
-import { formatPrice, loadRazorpay } from '../utils/helpers';
+import { formatPrice, loadRazorpay, unitPrice } from '../utils/helpers';
 import { track, gaItem } from '../utils/analytics';
 import api from '../services/api';
 import VerifyPrompt from '../components/auth/VerifyPrompt';
@@ -270,8 +270,9 @@ export default function CheckoutPage() {
                     <div className="flex-1">
                       <p className="font-medium text-gray-800 text-sm">{item.product?.name || item.name}</p>
                       <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                      {item.giftWrap && <p className="text-xs text-gray-500">Gift wrapped{item.giftMessage ? `: “${item.giftMessage}”` : ''}</p>}
                     </div>
-                    <p className="font-bold text-gray-900">{formatPrice(item.price * item.quantity)}</p>
+                    <p className="font-bold text-gray-900">{formatPrice(unitPrice(item) * item.quantity)}</p>
                   </div>
                 ))}
               </div>

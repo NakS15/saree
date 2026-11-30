@@ -96,7 +96,7 @@ const templates = {
     subject: `New order #${order.orderNumber} on SareeBazaar`,
     html: simple(`Hello ${esc(vendor.businessName)}`, `
       <p>You have a new order <strong>#${order.orderNumber}</strong>.</p>
-      <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}</li>`).join('')}</ul>
+      <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}${i.giftWrap ? `<br><small>Gift wrap${i.giftMessage ? `, note: "${esc(i.giftMessage)}"` : ''}</small>` : ''}</li>`).join('')}</ul>
       <p>Please sign in to your seller dashboard to process and ship it promptly.</p>`),
   }),
 

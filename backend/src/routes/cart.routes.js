@@ -6,9 +6,10 @@ const Cart    = require('../models/Cart.model');
 const Product = require('../models/Product.model');
 const Coupon  = require('../models/Coupon.model');
 const ErrorResponse = require('../utils/errorResponse');
+const { priceGiftWrap, giftKey, lineTotal } = require('../config/giftWrap');
 
 const MAX_QTY = 10;
-const subtotalOf = (items) => items.reduce((s, i) => s + i.price * i.quantity, 0);
+const subtotalOf = (items) => items.reduce((s, i) => s + lineTotal(i), 0);
 // Stock is shared by every line of the same saree, whatever colour was chosen
 const qtyInCart = (cart, productId) => cart.items.filter((i) => i.product.toString() === String(productId)).reduce((s, i) => s + i.quantity, 0);
 
@@ -30,12 +31,13 @@ router.post('/add', protect, async (req, res, next) => {
   let cart = await Cart.findOne({ user: req.user.id });
   if (!cart) cart = new Cart({ user: req.user.id, items: [] });
 
-  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color);
+  const gift = priceGiftWrap(req.body);
+  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color && giftKey(i) === giftKey(gift));
   const newQty = (idx > -1 ? cart.items[idx].quantity : 0) + quantity;
   if (newQty > MAX_QTY || product.stock < qtyInCart(cart, productId) + quantity) return next(new ErrorResponse('Insufficient stock', 400));
 
   if (idx > -1) cart.items[idx].quantity = newQty;
-  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined });
+  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined, ...gift });
 
   cart.subtotal = subtotalOf(cart.items);
   await cart.save();
@@ -59,12 +61,13 @@ router.post('/merge', protect, async (req, res, next) => {
     const product = await Product.findById(it.productId);
     if (!product || product.status !== 'active' || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
 
-    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color);
+    const gift = priceGiftWrap(it);
+    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color && giftKey(i) === giftKey(gift));
     const room = Math.max(0, product.stock - qtyInCart(cart, it.productId));
     const allowed = Math.min(quantity, room, MAX_QTY - (idx > -1 ? cart.items[idx].quantity : 0));
     if (allowed < 1) continue;
     if (idx > -1) cart.items[idx].quantity += allowed;
-    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color });
+    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color, ...gift });
   }
 
   cart.subtotal = subtotalOf(cart.items);

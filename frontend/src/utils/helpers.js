@@ -2,6 +2,10 @@
 export const formatPrice = (amount) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
+// Price of one piece including gift wrap, if chosen
+export const unitPrice = (item) => (item.price || 0) + (item.giftWrap ? item.giftWrapPrice || 0 : 0);
+export const giftKey = (i) => (i?.giftWrap ? `gift:${i.giftMessage || ''}` : '');
+
 export const discountPercent = (price, compareAtPrice) => {
   if (!compareAtPrice || compareAtPrice <= price) return 0;
   return Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
