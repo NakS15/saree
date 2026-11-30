@@ -14,6 +14,7 @@ import { toggleWishlist, selectWishlistIds } from '../features/wishlist/wishlist
 import { openCartDrawer } from '../features/ui/uiSlice';
 import { addRecentlyViewed } from '../features/products/productSlice';
 import { productService } from '../services';
+import useSEO, { SITE_URL } from '../utils/useSEO';
 import { formatPrice, discountPercent } from '../utils/helpers';
 
 export default function ProductDetailPage() {
@@ -30,6 +31,42 @@ export default function ProductDetailPage() {
   const [selColor,  setSelColor]  = useState('');
   const [tab,       setTab]       = useState('description');
   const [addingCart,setAddingCart]= useState(false);
+
+  const productImages = (product?.images || []).map((i) => i.url);
+  useSEO(product ? {
+    title: product.metaTitle || product.name,
+    description: product.metaDescription || product.shortDescription || product.description,
+    image: productImages[0],
+    path: `/products/${product.slug}`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      image: productImages,
+      description: (product.shortDescription || product.description || '').slice(0, 500),
+      sku: product._id,
+      ...(product.vendor?.businessName && { brand: { '@type': 'Brand', name: product.vendor.businessName } }),
+      ...(product.numReviews > 0 && { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.numReviews } }),
+      offers: {
+        '@type': 'Offer',
+        url: `${SITE_URL}/products/${product.slug}`,
+        priceCurrency: 'INR',
+        price: product.price,
+        availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+      },
+    },
+  } : {});
+
+  // The share link goes through the API so WhatsApp/Instagram can show a picture and price
+  const handleShare = async () => {
+    const shareUrl = `${(process.env.REACT_APP_API_URL || '').replace(/\/api\/v1\/?$/, '')}/share/p/${product.slug}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: product.name, url: shareUrl }); } catch { /* closed */ }
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${product.name} ${shareUrl}`)}`, '_blank', 'noopener');
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -180,19 +217,23 @@ export default function ProductDetailPage() {
           </div>
 
           {/* CTA buttons */}
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3">
             <button onClick={handleAddToCart} disabled={addingCart || product.stock === 0}
-              className="btn-secondary flex-1 flex items-center justify-center gap-2 py-3.5">
+              className="btn-secondary flex-1 min-w-0 !px-3 flex items-center justify-center gap-2 py-3.5">
               <ShoppingCartIcon className="w-5 h-5" />
               {addingCart ? 'Adding...' : 'Add to Cart'}
             </button>
             <button onClick={handleBuyNow} disabled={product.stock === 0}
-              className="btn-primary flex-1 py-3.5">
+              className="btn-primary flex-1 min-w-0 !px-3 py-3.5">
               {product.stock === 0 ? 'Out of Stock' : 'Buy Now'}
             </button>
             <button onClick={() => { if (!user) { navigate('/login'); return; } dispatch(toggleWishlist(product._id)); }}
-              className="p-3.5 border border-gray-300 rounded-xl hover:bg-red-50 hover:border-red-300 transition-colors">
+              className="shrink-0 p-3 sm:p-3.5 border border-gray-300 rounded-xl hover:bg-red-50 hover:border-red-300 transition-colors">
               {isWishlisted ? <HeartSolid className="w-6 h-6 text-primary-500" /> : <HeartIcon className="w-6 h-6 text-gray-600" />}
+            </button>
+            <button onClick={handleShare} aria-label="Share"
+              className="shrink-0 p-3 sm:p-3.5 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">
+              <ShareIcon className="w-6 h-6 text-gray-600" />
             </button>
           </div>
 

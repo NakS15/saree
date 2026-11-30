@@ -4,12 +4,20 @@ import { StarIcon } from '@heroicons/react/24/outline';
 import ProductCard from '../components/product/ProductCard';
 import { ProductGridSkeleton } from '../components/ui/Skeletons';
 import { vendorService } from '../services';
+import useSEO from '../utils/useSEO';
 
 export default function VendorStorePage() {
   const { slug }   = useParams();
   const [vendor,   setVendor]   = useState(null);
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
+
+  useSEO(vendor ? {
+    title: vendor.businessName,
+    description: vendor.description || `Sarees from ${vendor.businessName} on SareeBazaar.`,
+    image: vendor.banner || vendor.logo,
+    path: `/vendor/${vendor.slug}`,
+  } : {});
 
   useEffect(() => {
     vendorService.getStorefront(slug)

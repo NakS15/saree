@@ -1,8 +1,17 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /vendor/
+Disallow: /vendor/dashboard
+Disallow: /vendor/products
+Disallow: /vendor/orders
+Disallow: /vendor/analytics
+Disallow: /vendor/kyc
+Disallow: /vendor/settings
 Disallow: /cart
 Disallow: /checkout
 Disallow: /orders
 Disallow: /profile
+Disallow: /wishlist
+
+# Update this when you move to your own domain
+Sitemap: https://sareebazaar-frontend.onrender.com/sitemap.xml

@@ -9,11 +9,14 @@ import { ProductGridSkeleton } from '../components/ui/Skeletons';
 import { productService } from '../services';
 import { setFilter, setPage } from '../features/products/productSlice';
 import { buildQueryString } from '../utils/helpers';
+import useSEO from '../utils/useSEO';
 
 export default function ProductsPage() {
   const dispatch    = useDispatch();
   const { filters } = useSelector((s) => s.products);
   const [searchParams] = useSearchParams();
+  // Filtered and searched listings are near-duplicates of /products, so only the plain listing is indexed
+  useSEO({ title: 'All Sarees', description: 'Browse Banarasi, Kanjivaram, silk, cotton and designer sarees from verified weavers.', path: '/products', noindex: searchParams.toString() !== '' });
 
   const [products,  setProducts]  = useState([]);
   const [total,     setTotal]     = useState(0);

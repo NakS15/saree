@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import siteConfig from '../../config/siteConfig';
+import useSEO from '../../utils/useSEO';
 
 export function Section({ title, children }) {
   return (
@@ -24,12 +25,8 @@ export function List({ items }) {
 }
 
 export default function InfoLayout({ eyebrow, title, intro, updated = true, children }) {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `${title} | ${siteConfig.brand}`;
-    window.scrollTo(0, 0);
-    return () => { document.title = previous; };
-  }, [title]);
+  useSEO({ title, description: intro });
+  useEffect(() => { window.scrollTo(0, 0); }, [title]);
 
   return (
     <div className="page-container py-14 md:py-20">

@@ -3,12 +3,20 @@ import { useParams } from 'react-router-dom';
 import ProductCard from '../components/product/ProductCard';
 import { ProductGridSkeleton } from '../components/ui/Skeletons';
 import { categoryService, productService } from '../services';
+import useSEO from '../utils/useSEO';
 
 export default function CategoryPage() {
   const { slug }   = useParams();
   const [category, setCategory] = useState(null);
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
+
+  useSEO(category ? {
+    title: `${category.name} Sarees`.replace(/Sarees Sarees$/, 'Sarees'),
+    description: category.description || `Shop ${category.name} from verified weavers and designers on SareeBazaar.`,
+    image: category.image,
+    path: `/category/${category.slug}`,
+  } : {});
 
   useEffect(() => {
     window.scrollTo(0, 0);

@@ -34,6 +34,7 @@ const uploadRoutes   = require('./routes/upload.routes');
 const couponRoutes   = require('./routes/coupon.routes');
 const adminRoutes    = require('./routes/admin.routes');
 const newsletterRoutes = require('./routes/newsletter.routes');
+const seoRoutes      = require('./routes/seo.routes');
 
 const app = express();
 
@@ -134,6 +135,7 @@ if (
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/', seoRoutes);
 
 // ─── Serve local uploads ──────────────────────────────────────────────────────
 const path = require('path');
