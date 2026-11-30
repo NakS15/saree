@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { TruckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import { orderService, paymentService } from '../services';
+import { orderService, paymentService, openInvoice } from '../services';
 import { toast } from 'react-toastify';
 import siteConfig from '../config/siteConfig';
 import { formatDate, formatPrice, orderStatusConfig, paymentStatusConfig, unitPrice, imgUrl } from '../utils/helpers';
@@ -150,6 +150,9 @@ export default function OrderDetailPage() {
             </div>
             {order.pointsEarned > 0 && <p className="text-xs text-green-700">You earned {order.pointsEarned} points on this order.</p>}
             <p className="text-xs text-gray-400">Payment: {order.paymentMethod?.toUpperCase()}</p>
+            <button onClick={() => openInvoice(order._id).catch((e) => toast.error(e.message))} className="text-xs underline text-ink">
+              Download GST invoice{order.invoiceNumber ? ` (${order.invoiceNumber})` : ''}
+            </button>
           </div>
 
           <div className="card p-5 text-sm">

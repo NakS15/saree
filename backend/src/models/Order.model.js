@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const Counter = require('./Counter.model');
 const { giftWrapFields } = require('../config/giftWrap');
 
 const orderItemSchema = new mongoose.Schema({
@@ -69,14 +70,31 @@ const orderSchema = new mongoose.Schema({
   returnReason:   String,
   reviewRequestedAt: Date,
   whatsappOptIn:  { type: Boolean, default: false }, // customer agreed at checkout to order updates on WhatsApp
+  invoiceNumber:  { type: String, unique: true, sparse: true },
 }, { timestamps: true });
 
-// Auto-generate order number
+// Indian financial year (April to March) for a date, e.g. "2026-27"
+const financialYear = (d = new Date()) => {
+  const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+};
+
+// GST needs consecutive invoice numbers within each financial year
+orderSchema.methods.assignInvoiceNumber = async function () {
+  if (this.invoiceNumber) return this.invoiceNumber;
+  const fy = financialYear(this.createdAt || new Date());
+  const seq = await Counter.next(`invoice-${fy}`);
+  this.invoiceNumber = `INV/${fy}/${String(seq).padStart(5, '0')}`;
+  return this.invoiceNumber;
+};
+
+// Order and invoice numbers come from atomic counters, so simultaneous checkouts never collide
 orderSchema.pre('save', async function (next) {
   if (!this.orderNumber) {
-    const count = await mongoose.model('Order').countDocuments();
-    this.orderNumber = `SB${String(count + 1).padStart(6, '0')}`;
+    const seq = await Counter.next('order', () => mongoose.model('Order').countDocuments());
+    this.orderNumber = `SB${String(seq).padStart(6, '0')}`;
   }
+  if (this.isNew) await this.assignInvoiceNumber();
   next();
 });
 

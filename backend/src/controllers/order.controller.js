@@ -7,6 +7,7 @@ const sendEmail       = require('../utils/sendEmail');
 const { notifyCustomer } = require('../utils/notify');
 const shiprocket      = require('../utils/shiprocket');
 const loyalty         = require('../utils/loyalty');
+const { invoiceHtml } = require('../utils/invoice');
 const { formatPrice } = require('../utils/helpers') || { formatPrice: (n) => `₹${n}` };
 
 // ─── GET /orders/my-orders ────────────────────────────────────────────────────
@@ -35,6 +36,22 @@ exports.getOrder = async (req, res, next) => {
     return next(new ErrorResponse('Not authorized', 403));
 
   res.status(200).json({ success: true, data: order });
+};
+
+// ─── GET /orders/:id/invoice ───
+// Printable GST tax invoice (HTML; the browser saves it as PDF). For the customer, an admin, or the seller of the items.
+exports.getInvoice = async (req, res, next) => {
+  const order = await Order.findById(req.params.id).populate('items.product', 'attributes');
+  if (!order) return next(new ErrorResponse('Order not found', 404));
+  let allowed = String(order.user) === req.user.id || req.user.role === 'admin';
+  if (!allowed && req.user.role === 'vendor') {
+    const vendor = await Vendor.findOne({ user: req.user.id }).select('_id');
+    allowed = Boolean(vendor) && order.items.some((i) => String(i.vendor) === String(vendor._id));
+  }
+  if (!allowed) return next(new ErrorResponse('Not authorized', 403));
+  // Orders placed before invoices existed get their number the first time one is opened
+  if (!order.invoiceNumber) { await order.assignInvoiceNumber(); await order.save({ validateBeforeSave: false }); }
+  res.set('Cache-Control', 'private, no-store').type('html').send(invoiceHtml(order));
 };
 
 // ─── PUT /orders/:id/cancel ───────────────────────────────────────────────────

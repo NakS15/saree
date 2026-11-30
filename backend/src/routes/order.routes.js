@@ -11,5 +11,6 @@ router.put ('/:id/cancel',             protect,                    ctrl.cancelOr
 router.put ('/:id/vendor-update',      protect, authorize('vendor'), ctrl.updateOrderStatus);
 router.post('/:id/create-shipment',    protect, authorize('vendor'), ctrl.createShipment);
 router.get ('/:id/track',              protect,                    ctrl.trackOrder);
+router.get ('/:id/invoice',            protect,                    ctrl.getInvoice);
 
 module.exports = router;

@@ -85,6 +85,19 @@ export const userService = {
   getRewards: () => api.get('/users/rewards'),
 };
 
+// Invoices need the sign-in token, so they are fetched and opened as a private copy in a new tab
+export const openInvoice = async (orderId) => {
+  const tab = window.open('', '_blank'); // opened now, before the request, so pop-up blockers allow it
+  try {
+    const res = await api.get(`/orders/${orderId}/invoice`, { responseType: 'blob' });
+    const url = URL.createObjectURL(new Blob([res.data], { type: 'text/html' }));
+    if (tab) tab.location.href = url; else window.location.href = url;
+  } catch {
+    tab?.close();
+    throw new Error('Could not open the invoice');
+  }
+};
+
 export const dropService = {
   list:        ()            => api.get('/drops'),
   get:         (slug)        => api.get(`/drops/${slug}`),

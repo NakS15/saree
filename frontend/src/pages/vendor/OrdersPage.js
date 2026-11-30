@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
-import { orderService } from '../../services';
+import { orderService, openInvoice } from '../../services';
 import { formatDate, formatPrice, orderStatusConfig, unitPrice } from '../../utils/helpers';
 
 const FILTERS = [['', 'All'], ['confirmed', 'To process'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['out_for_delivery', 'Out for delivery'], ['delivered', 'Delivered']];
@@ -95,6 +95,7 @@ export default function VendorOrdersPage() {
                 <p>{o.shippingAddress?.city}, {o.shippingAddress?.state} {o.shippingAddress?.pincode}</p>
                 <p>{o.shippingAddress?.phone}</p>
                 {o.shipping?.trackingNumber && <p className="mt-2">AWB: {o.shipping.trackingNumber}</p>}
+                <button onClick={() => openInvoice(o._id).catch((e) => toast.error(e.message))} className="mt-2 text-xs underline">Invoice</button>
               </div>
             </div>
 
