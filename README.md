@@ -555,14 +555,14 @@ Work through these in order. Tick each box as you go. The code for items marked
 - [ ] **Vendor payouts are not built.** Only needed when the marketplace is switched on (`MARKETPLACE=true`). Decide how sellers get paid (Razorpay Route or manual transfers) before onboarding other sellers. Commission is 10% (`siteConfig.commissionPercent`, `PLATFORM_COMMISSION_PERCENT`).
 - [ ] Upgrade Render to a paid backend instance (the free one sleeps for ~1 minute when idle).
 - [ ] Upgrade Atlas to a paid cluster with automated backups (the free M0 cluster pauses after ~60 days of inactivity, which already caused one outage).
-- [ ] Add an uptime monitor (e.g. UptimeRobot) pointing at `<backend>/health`, and error tracking (e.g. Sentry) on frontend and backend.
+- [ ] Add an uptime monitor (e.g. UptimeRobot) pointing at `<backend>/health`. Error tracking is built: add the Sentry keys (see "Error tracking" under G).
 - [ ] Decide the Cash on Delivery limit for first orders (`COD_NEW_ACCOUNT_LIMIT`, default ₹5,000).
-- [ ] **GST and seller compliance (CA / lawyer)**: GST TCS and income-tax TDS on marketplace sales, a signed seller agreement (commission, returns liability, KYC consent), and GST invoices.
+- [ ] **GST and seller compliance (CA / lawyer)**: GST TCS and income-tax TDS on marketplace sales, a signed seller agreement (commission, returns liability, KYC consent), and a CA review of the GST invoices (see "GST invoices" under G).
 - [ ] **Returns logistics**: decide who arranges reverse pickup, who inspects returned items, and when refunds are released. The app only records the request and the admin approval.
 - [ ] **High-value orders and fraud**: set a policy for expensive sarees (insurance, signature on delivery, address checks, manual review above some amount).
 - [ ] **Staging**: create a second Render service and Atlas database for testing changes before they reach customers.
 - [ ] **Backups**: after upgrading Atlas, do a restore drill once (restore a backup into a scratch cluster and check it).
-- [ ] **Admin 2FA**: turn on two-factor sign-in for the Render, Atlas, Cloudflare, Razorpay, GitHub and email accounts. The app itself has no admin 2FA yet.
+- [ ] **Admin 2FA**: turn on two-factor sign-in for the Render, Atlas, Cloudflare, Razorpay, GitHub and email accounts. For the shop's own admin and designer logins, see "Two-factor sign-in" under G.
 - [ ] **Soft launch**: invite 10 to 20 friends and 2 or 3 sellers first and watch orders, emails and errors for a week before announcing publicly.
 
 ### F. Domain, Cloudflare and search
