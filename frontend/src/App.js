@@ -17,6 +17,7 @@ const ProductDetail  = lazy(() => import('./pages/ProductDetailPage'));
 const CartPage       = lazy(() => import('./pages/CartPage'));
 const CheckoutPage   = lazy(() => import('./pages/CheckoutPage'));
 const WishlistPage   = lazy(() => import('./pages/WishlistPage'));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 const OrdersPage     = lazy(() => import('./pages/OrdersPage'));
 const OrderDetail    = lazy(() => import('./pages/OrderDetailPage'));
 const ProfilePage    = lazy(() => import('./pages/ProfilePage'));
@@ -85,6 +86,7 @@ function App() {
           <Route path="terms" element={<TermsPage />} />
           <Route path="seller-guidelines" element={<SellerGuidelinesPage />} />
           <Route path="cart" element={<CartPage />} />
+          <Route path="unsubscribe" element={<UnsubscribePage />} />
 
           {/* Customer protected routes */}
           <Route element={<ProtectedRoute roles={['customer', 'vendor', 'admin']} />}>

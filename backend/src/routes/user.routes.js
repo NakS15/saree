@@ -12,8 +12,14 @@ router.get('/profile', protect, async (req, res) => {
 
 // PUT /users/profile
 router.put('/profile', protect, async (req, res) => {
-  const allowed = ['name', 'phone', 'avatar', 'preferences'];
+  const allowed = ['name', 'phone', 'avatar'];
   const update  = Object.fromEntries(Object.entries(req.body).filter(([k]) => allowed.includes(k)));
+  // Set individual preferences so changing one doesn't reset the others
+  const prefs = req.body.preferences && typeof req.body.preferences === 'object' ? req.body.preferences : {};
+  for (const k of ['newsletter', 'smsAlerts', 'reminders']) if (typeof prefs[k] === 'boolean') update[`preferences.${k}`] = prefs[k];
+  if (['en', 'hi'].includes(prefs.language)) update['preferences.language'] = prefs.language;
+  // A new phone number has to be verified again
+  if (update.phone !== undefined && update.phone !== req.user.phone) update.isPhoneVerified = false;
   const user    = await User.findByIdAndUpdate(req.user.id, update, { new: true, runValidators: true }).select('-password');
   res.status(200).json({ success: true, data: user });
 });

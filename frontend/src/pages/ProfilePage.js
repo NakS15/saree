@@ -91,6 +91,22 @@ export default function ProfilePage() {
             </div>
             <button type="submit" className="btn-primary px-8">Save Changes</button>
           </form>
+
+          <label className="flex items-start gap-3 mt-8 pt-6 border-t border-gray-100 cursor-pointer">
+            <input type="checkbox" className="mt-1" checked={user?.preferences?.reminders !== false}
+              onChange={async (e) => {
+                const reminders = e.target.checked;
+                try {
+                  const res = await api.put('/users/profile', { preferences: { reminders } });
+                  dispatch(updateUser(res.data.data));
+                  toast.success(reminders ? 'Reminder emails turned on' : 'Reminder emails turned off');
+                } catch { toast.error('Could not update your preference'); }
+              }} />
+            <span>
+              <span className="block text-sm font-medium text-gray-800">Reminder emails</span>
+              <span className="block text-xs text-gray-500">Items left in your cart, price drops and restocks on your wishlist, and review requests after delivery.</span>
+            </span>
+          </label>
         </div>
       )}
 

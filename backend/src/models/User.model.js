@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema({
   preferences: {
     newsletter: { type: Boolean, default: true },
     smsAlerts: { type: Boolean, default: false },
+    // Cart, wishlist and review reminder emails; customers can switch these off from any reminder
+    reminders: { type: Boolean, default: true },
     language: { type: String, default: 'en' },
   },
 

@@ -15,7 +15,15 @@ const transporter = nodemailer.createTransport({
   socketTimeout:     20000,
 });
 
-// ─── Email templates ──────────────────────────────────────────────────────────
+// ─── Email templates ───
+// Names, product titles and reasons come from users and sellers, so they are escaped before going into HTML
+const esc = (s = '') => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+const button = (href, label) => `<p style="text-align:center;margin:28px 0"><a href="${esc(href)}" style="background:#161311;color:#faf7f2;padding:13px 30px;text-decoration:none;letter-spacing:2px;font-size:13px">${label}</a></p>`;
+const footer = (unsubscribeUrl) => (unsubscribeUrl ? `<p style="color:#9a948b;font-size:11px;margin-top:28px">You get these reminders because you have a SareeBazaar account. <a href="${esc(unsubscribeUrl)}" style="color:#9a948b">Stop reminder emails</a>.</p>` : '');
+const productRow = (p) => `
+  <tr><td style="padding:8px 0;width:72px">${p.image ? `<img src="${esc(p.image)}" width="64" height="80" style="object-fit:cover;display:block" alt="">` : ''}</td>
+  <td style="padding:8px 12px"><a href="${esc(p.url)}" style="color:#161311">${esc(p.name)}</a>${p.price ? `<br><span style="color:#6b655c">${inr(p.price)}</span>` : ''}</td></tr>`;
 const simple = (heading, body) => `
   <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e7e1d8">
     <div style="background:#161311;padding:24px;text-align:center"><span style="color:#faf7f2;font-size:20px;letter-spacing:6px">SAREEBAZAAR</span></div>
@@ -31,7 +39,7 @@ const templates = {
           <h1 style="color:#fff;margin:0;font-size:28px">🪡 SareeBazaar</h1>
         </div>
         <div style="padding:32px">
-          <h2 style="color:#1f2937">Hello ${name}! 👋</h2>
+          <h2 style="color:#1f2937">Hello ${esc(name)}! 👋</h2>
           <p style="color:#6b7280;line-height:1.6">Please verify your email address to start shopping.</p>
           <div style="text-align:center;margin:32px 0">
             <a href="${verifyUrl}" style="background:#c41e3a;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px">Verify Email</a>
@@ -50,7 +58,7 @@ const templates = {
           <h1 style="color:#fff;margin:0">🪡 SareeBazaar</h1>
         </div>
         <div style="padding:32px">
-          <h2 style="color:#1f2937">Hi ${name},</h2>
+          <h2 style="color:#1f2937">Hi ${esc(name)},</h2>
           <p style="color:#6b7280">We received a request to reset your password.</p>
           <div style="text-align:center;margin:32px 0">
             <a href="${resetUrl}" style="background:#c41e3a;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold">Reset Password</a>
@@ -69,7 +77,7 @@ const templates = {
           <p style="color:rgba(255,255,255,0.8);margin:8px 0 0">Order Confirmation</p>
         </div>
         <div style="padding:32px">
-          <h2 style="color:#1f2937">Thank you, ${user.name}! 🎊</h2>
+          <h2 style="color:#1f2937">Thank you, ${esc(user.name)}! 🎊</h2>
           <p style="color:#6b7280">Your order <strong>#${order.orderNumber}</strong> has been confirmed.</p>
           <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:16px;margin:16px 0">
             <p style="margin:0;color:#92400e;font-weight:bold">Order Total: ₹${order.totalAmount.toLocaleString('en-IN')}</p>
@@ -86,37 +94,69 @@ const templates = {
 
   vendorNewOrder: ({ vendor, order, items }) => ({
     subject: `New order #${order.orderNumber} on SareeBazaar`,
-    html: simple(`Hello ${vendor.businessName}`, `
+    html: simple(`Hello ${esc(vendor.businessName)}`, `
       <p>You have a new order <strong>#${order.orderNumber}</strong>.</p>
-      <ul>${items.map((i) => `<li>${i.name} &times; ${i.quantity}</li>`).join('')}</ul>
+      <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}</li>`).join('')}</ul>
       <p>Please sign in to your seller dashboard to process and ship it promptly.</p>`),
   }),
 
   orderShipped: ({ order, user }) => ({
     subject: `Your order #${order.orderNumber} has shipped`,
-    html: simple(`Hello ${user.name}`, `
+    html: simple(`Hello ${esc(user.name)}`, `
       <p>Your order <strong>#${order.orderNumber}</strong> is on its way.</p>
-      ${order.shipping?.trackingNumber ? `<p>Tracking number: <strong>${order.shipping.trackingNumber}</strong></p>` : ''}
-      ${order.shipping?.trackingUrl ? `<p><a href="${order.shipping.trackingUrl}">Track your package</a></p>` : ''}`),
+      ${order.shipping?.trackingNumber ? `<p>Tracking number: <strong>${esc(order.shipping.trackingNumber)}</strong></p>` : ''}
+      ${order.shipping?.trackingUrl ? `<p><a href="${esc(order.shipping.trackingUrl)}">Track your package</a></p>` : ''}`),
   }),
 
   orderDelivered: ({ order, user }) => ({
     subject: `Your order #${order.orderNumber} has been delivered`,
-    html: simple(`Hello ${user.name}`, `
+    html: simple(`Hello ${esc(user.name)}`, `
       <p>Your order <strong>#${order.orderNumber}</strong> has been delivered. We hope you love it.</p>
       <p>If something is not right, you can request a return from the order page within 7 days of delivery.</p>`),
   }),
 
   returnApproved: ({ order, user }) => ({
     subject: `Your return for order #${order.orderNumber} is approved`,
-    html: simple(`Hello ${user.name}`, `
+    html: simple(`Hello ${esc(user.name)}`, `
       <p>We have approved the return for order <strong>#${order.orderNumber}</strong>.</p>
       <p>${order.paymentStatus === 'refunded' ? 'Your payment is being refunded to the original payment method; banks usually take 5-7 business days.' : 'We will contact you to arrange your refund.'}</p>`),
   }),
 
   vendorReview: ({ vendor, action, reason }) => ({
     subject: `Your SareeBazaar vendor application has been ${action}d`,
-    html: `<p>Dear ${vendor.businessName},</p><p>Your vendor application has been <strong>${action}d</strong>.${reason ? `<br/>Reason: ${reason}` : ''}</p>`,
+    html: `<p>Dear ${esc(vendor.businessName)},</p><p>Your vendor application has been <strong>${action}d</strong>.${reason ? `<br/>Reason: ${esc(reason)}` : ''}</p>`,
+  }),
+
+  abandonedCart: ({ user, items, cartUrl, unsubscribeUrl, second }) => ({
+    subject: second ? 'Still thinking it over? Your sarees are waiting' : 'You left something beautiful in your cart',
+    html: simple(`Hello ${esc(user.name)}`, `
+      <p>${second ? 'The pieces in your cart are still available, but many are one of a kind and may not stay for long.' : 'You left these in your cart. They are saved for you whenever you are ready.'}</p>
+      <table style="width:100%;border-collapse:collapse">${items.map(productRow).join('')}</table>
+      ${button(cartUrl, 'RETURN TO CART')}${footer(unsubscribeUrl)}`),
+  }),
+
+  priceDrop: ({ user, product, oldPrice, unsubscribeUrl }) => ({
+    subject: `Price drop: ${product.name} is now ${inr(product.price)}`,
+    html: simple(`Good news, ${esc(user.name)}`, `
+      <p>A piece on your wishlist is now <strong>${inr(product.price)}</strong> (was ${inr(oldPrice)}).</p>
+      <table style="width:100%;border-collapse:collapse">${productRow(product)}</table>
+      ${button(product.url, 'VIEW THE PIECE')}${footer(unsubscribeUrl)}`),
+  }),
+
+  backInStock: ({ user, product, unsubscribeUrl }) => ({
+    subject: `Back in stock: ${product.name}`,
+    html: simple(`Hello ${esc(user.name)}`, `
+      <p>A piece on your wishlist is available again. Handwoven pieces sell quickly, so you may want to act soon.</p>
+      <table style="width:100%;border-collapse:collapse">${productRow(product)}</table>
+      ${button(product.url, 'VIEW THE PIECE')}${footer(unsubscribeUrl)}`),
+  }),
+
+  reviewRequest: ({ user, order, items, unsubscribeUrl }) => ({
+    subject: `How are you enjoying your order #${order.orderNumber}?`,
+    html: simple(`Hello ${esc(user.name)}`, `
+      <p>We hope you love your new saree. A short review helps other shoppers and the weavers who made it.</p>
+      <table style="width:100%;border-collapse:collapse">${items.map(productRow).join('')}</table>
+      ${button(items[0].url, 'WRITE A REVIEW')}${footer(unsubscribeUrl)}`),
   }),
 };
 

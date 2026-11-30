@@ -55,6 +55,10 @@ const productSchema = new mongoose.Schema({
 
   metaTitle:       String,
   metaDescription: String,
+
+  // Bookkeeping for wishlist price-drop and back-in-stock emails
+  lastNotifiedPrice: Number,
+  outOfStockSince:   Date,
 }, { timestamps: true });
 
 // Text search index

@@ -62,6 +62,7 @@ const orderSchema = new mongoose.Schema({
   couponCode:     String,
   notes:          String,
   returnReason:   String,
+  reviewRequestedAt: Date,
 }, { timestamps: true });
 
 // Auto-generate order number

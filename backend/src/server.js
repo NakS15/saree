@@ -20,6 +20,7 @@ const start = async () => {
     server.listen(PORT, () => {
       logger.info(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
       logger.info(`📡 API available at http://localhost:${PORT}/api/v1`);
+      require('./jobs/reminders').startReminderJob();
     });
 
     // ─── Graceful shutdown ────────────────────────────────────────────────────
