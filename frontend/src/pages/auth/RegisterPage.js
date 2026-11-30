@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { register as registerUser } from '../../features/auth/authSlice';
 import { toast } from 'react-toastify';
 import TurnstileWidget, { turnstileEnabled } from '../../components/auth/TurnstileWidget';
+import siteConfig from '../../config/siteConfig';
 
 const schema = z.object({
   name:     z.string().min(2, 'Name must be at least 2 characters'),
@@ -30,7 +31,7 @@ export default function RegisterPage() {
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { role: params.get('role') === 'vendor' ? 'vendor' : 'customer' },
+    defaultValues: { role: siteConfig.marketplace && params.get('role') === 'vendor' ? 'vendor' : 'customer' },
   });
 
   const role = watch('role');
@@ -59,15 +60,15 @@ export default function RegisterPage() {
           <p className="text-gray-500 text-sm mt-1">Join a curated community of saree connoisseurs</p>
         </div>
 
-        {/* Role selector */}
-        <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+        {/* Role selector (seller sign-ups only exist in marketplace mode) */}
+        {siteConfig.marketplace && <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
           {[['customer','Shopper'],['vendor','Seller']].map(([r, label]) => (
             <label key={r} className={`flex-1 py-2 rounded-lg text-sm font-semibold text-center cursor-pointer transition-all ${role === r ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
               <input type="radio" value={r} {...register('role')} className="hidden" />
               {label}
             </label>
           ))}
-        </div>
+        </div>}
 
         {role === 'vendor' && (
           <div className="bg-gold-50 border border-gold-200 rounded-xl p-3.5 mb-5 text-sm text-gold-800">

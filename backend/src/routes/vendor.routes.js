@@ -14,6 +14,8 @@ const KYC_FIELDS = ['panNumber', 'gstNumber', 'aadharNumber', 'panDocument', 'gs
 
 // Register as vendor
 router.post('/register', protect, async (req, res, next) => {
+  // Single-brand mode: the designer's seller account is created with `npm run create-designer`
+  if (process.env.MARKETPLACE !== 'true') return next(new ErrorResponse('Seller sign-ups are not open', 403));
   const existing = await Vendor.findOne({ user: req.user.id });
   if (existing) return next(new ErrorResponse('Vendor account already exists', 400));
   if (req.user.role === 'admin') return next(new ErrorResponse('Admin accounts cannot become vendors', 400));

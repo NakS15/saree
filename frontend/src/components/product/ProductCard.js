@@ -10,6 +10,7 @@ import { toggleWishlist, selectWishlistIds } from '../../features/wishlist/wishl
 import { openCartDrawer } from '../../features/ui/uiSlice';
 import { formatPrice } from '../../utils/helpers';
 import { toast } from 'react-toastify';
+import siteConfig from '../../config/siteConfig';
 
 export default function ProductCard({ product, className = '' }) {
   const dispatch     = useDispatch();
@@ -96,7 +97,7 @@ export default function ProductCard({ product, className = '' }) {
 
         {/* Info */}
         <div className="pt-4 text-center">
-          {product.vendor?.businessName && (
+          {siteConfig.marketplace && product.vendor?.businessName && (
             <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-gray-500 mb-1.5 truncate">{product.vendor.businessName}</p>
           )}
           <h3 className="font-serif text-lg md:text-xl font-medium text-ink leading-snug line-clamp-2 group-hover:text-primary-600 transition-colors">

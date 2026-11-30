@@ -49,6 +49,7 @@ const sendTokens = async (user, statusCode, res) => {
 // ─── Register ─────────────────────────────────────────────────────────────────
 exports.register = async (req, res, next) => {
   const { name, email, password, phone, role } = req.body;
+  if (role === 'vendor' && process.env.MARKETPLACE !== 'true') return next(new ErrorResponse('Seller sign-ups are not open', 403));
 
   const existing = await User.findOne({ email });
   if (existing) return next(new ErrorResponse('Email already registered', 400));

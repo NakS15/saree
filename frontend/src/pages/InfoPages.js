@@ -7,6 +7,25 @@ const c = siteConfig;
 const inr = (n) => `\u20b9${n.toLocaleString('en-IN')}`;
 
 export function AboutPage() {
+  if (!c.marketplace) return (
+    <InfoLayout eyebrow="About" title={`The story of ${c.brand}`} updated={false}
+      intro={`${c.brand} is the label of designer ${c.designerName}: sarees designed in-house and released in small, limited drops.`}>
+      <Section title="What we do">
+        <p>
+          Each collection is designed by {c.designerName} and made in small numbers with the weavers and craftspeople we work with directly.
+          When a drop sells out, it is usually gone for good.
+        </p>
+      </Section>
+      <Section title="Our promise">
+        <List items={[
+          'Designed in-house and released in limited drops.',
+          'Every piece is checked by us before it ships.',
+          `A ${c.returnWindowDays}-day return window on delivered orders.`,
+          'Secure payments through Razorpay, with Cash on Delivery available on eligible orders.',
+        ]} />
+      </Section>
+    </InfoLayout>
+  );
   return (
     <InfoLayout eyebrow="About" title={`The story of ${c.brand}`} updated={false}
       intro="A curated marketplace for heritage weaves and designer sarees, bringing master weavers and independent designers to people who value craft.">
@@ -54,7 +73,7 @@ export function ContactPage() {
         <p>GSTIN: {c.gstin}</p>
       </Section>
       <Section title="Grievance officer">
-        <p>For complaints about the platform, a seller or a listing, contact our grievance officer:</p>
+        <p>For complaints about {c.marketplace ? 'the platform, a seller or a listing' : 'an order, a product or our service'}, contact our grievance officer:</p>
         <p>{c.grievanceOfficer.name}, <a href={`mailto:${c.grievanceOfficer.email}`} className="underline decoration-gold-500 underline-offset-4">{c.grievanceOfficer.email}</a></p>
         <p>We acknowledge complaints within 48 hours and aim to resolve them within one month.</p>
       </Section>
@@ -133,7 +152,9 @@ const FAQS = [
   ['How much is shipping?', `Free above ${inr(c.freeShippingAbove)}; ${inr(c.standardShipping)} below that. Express delivery is ${inr(c.expressShipping)}.`],
   ['Can I cancel my order?', 'Yes, while it is Placed or Confirmed. After that, you can return it once delivered.'],
   ['How do returns work?', `Request a return from your order page within ${c.returnWindowDays} days of delivery. See our Returns & refunds page for the full details.`],
-  ['Are the pieces authentic?', 'Sellers are verified and every listing is reviewed before it is published. If you have a concern about a piece, tell us and we will look into it.'],
+  ['Are the pieces authentic?', c.marketplace
+    ? 'Sellers are verified and every listing is reviewed before it is published. If you have a concern about a piece, tell us and we will look into it.'
+    : 'Yes. Every piece is designed by us and checked before it ships. If you have a concern about a piece, tell us and we will look into it.'],
   ['How do I track my order?', 'Open My Orders and select the order. Tracking appears once it ships.'],
   ['I did not receive my verification code.', 'Check your spam folder, then use Resend code at checkout. A code is valid for 10 minutes.'],
 ];
@@ -183,7 +204,7 @@ export function PrivacyPage() {
         <List items={[
           'Razorpay processes payments. We do not see or store your full card details.',
           'Shipping partners receive your name, address and phone number to deliver your order.',
-          'Sellers receive the details of orders for their own products, so they can fulfil them.',
+          ...(c.marketplace ? ['Sellers receive the details of orders for their own products, so they can fulfil them.'] : []),
           'Email and SMS providers deliver our messages; cloud hosting and database providers store our data in secure facilities.',
         ]} />
         <p>We do not sell your personal information.</p>
@@ -213,7 +234,9 @@ export function TermsPage() {
     <InfoLayout eyebrow="Terms" title="Terms of service"
       intro={`By using ${c.brand} you agree to these terms. Please read them carefully.`}>
       <Section title="Who we are">
-        <p>{c.brand} is a marketplace operated by {c.legalName}. Products are sold by independent sellers; we provide the platform, payments and support.</p>
+        <p>{c.marketplace
+          ? `${c.brand} is a marketplace operated by ${c.legalName}. Products are sold by independent sellers; we provide the platform, payments and support.`
+          : `${c.brand} is operated by ${c.legalName}. All products are designed and sold by us.`}</p>
       </Section>
       <Section title="Your account">
         <p>You must provide accurate information and keep your password secure. You are responsible for activity on your account. We may suspend accounts that are used for fraud or abuse.</p>
@@ -231,7 +254,7 @@ export function TermsPage() {
         </p>
       </Section>
       <Section title="Product information">
-        <p>Handwoven pieces vary naturally, and colours can look different on different screens. We work with sellers to describe products accurately, but small variations are part of the craft and are not defects.</p>
+        <p>Handwoven pieces vary naturally, and colours can look different on different screens. We describe products as accurately as we can, but small variations are part of the craft and are not defects.</p>
       </Section>
       <Section title="Acceptable use">
         <List items={[
@@ -241,7 +264,7 @@ export function TermsPage() {
         ]} />
       </Section>
       <Section title="Intellectual property">
-        <p>The {c.brand} name, design and content belong to us or our sellers and may not be copied or reused without permission.</p>
+        <p>The {c.brand} name, designs and content belong to us{c.marketplace ? ' or our sellers' : ''} and may not be copied or reused without permission.</p>
       </Section>
       <Section title="Liability">
         <p>To the extent permitted by law, we are not liable for indirect or consequential loss, and our total liability for an order is limited to the amount you paid for it. Nothing in these terms limits your rights under applicable consumer protection law.</p>

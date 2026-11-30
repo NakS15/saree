@@ -9,6 +9,7 @@ import AdminLayout from './components/layout/AdminLayout';
 import VendorLayout from './components/layout/VendorLayout';
 import LoadingScreen from './components/ui/LoadingScreen';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import siteConfig from './config/siteConfig';
 
 // Lazy-loaded pages
 const HomePage       = lazy(() => import('./pages/HomePage'));
@@ -70,7 +71,7 @@ function App() {
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/:slug" element={<ProductDetail />} />
           <Route path="category/:slug" element={<CategoryPage />} />
-          <Route path="vendor/:slug" element={<VendorStore />} />
+          <Route path="vendor/:slug" element={siteConfig.marketplace ? <VendorStore /> : <Navigate to="/products" replace />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
@@ -84,7 +85,7 @@ function App() {
           <Route path="faqs" element={<FaqPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
-          <Route path="seller-guidelines" element={<SellerGuidelinesPage />} />
+          <Route path="seller-guidelines" element={siteConfig.marketplace ? <SellerGuidelinesPage /> : <Navigate to="/about" replace />} />
           <Route path="cart" element={<CartPage />} />
           <Route path="unsubscribe" element={<UnsubscribePage />} />
 

@@ -107,7 +107,9 @@ exports.createProduct = async (req, res, next) => {
   const vendor = await Vendor.findOne({ user: req.user.id, status: 'active' });
   if (!vendor) return next(new ErrorResponse('Active vendor account required to list products', 403));
 
-  const product = await Product.create({ ...pick(req.body, VENDOR_EDITABLE), vendor: vendor._id, status: 'pending_approval' });
+  // Outside marketplace mode the only seller is the in-house designer, so her pieces publish immediately
+  const status = process.env.MARKETPLACE === 'true' ? 'pending_approval' : 'active';
+  const product = await Product.create({ ...pick(req.body, VENDOR_EDITABLE), vendor: vendor._id, status });
   res.status(201).json({ success: true, data: product });
 };
 
@@ -119,7 +121,7 @@ exports.updateProduct = async (req, res, next) => {
 
   const update = pick(req.body, VENDOR_EDITABLE);
   // Re-submit for approval if anything customers see or pay for changed
-  if (['price', 'images', 'name', 'description'].some((k) => k in update)) update.status = 'pending_approval';
+  if (process.env.MARKETPLACE === 'true' && ['price', 'images', 'name', 'description'].some((k) => k in update)) update.status = 'pending_approval';
 
   product = await Product.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
   res.status(200).json({ success: true, data: product });

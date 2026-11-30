@@ -7,6 +7,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { logout } from '../../features/auth/authSlice';
+import siteConfig from '../../config/siteConfig';
 import { selectCartCount } from '../../features/cart/cartSlice';
 import { openCartDrawer, toggleMobileMenu, toggleSearchOverlay } from '../../features/ui/uiSlice';
 import { categoryService } from '../../services';
@@ -132,7 +133,7 @@ export default function Navbar() {
                         <Link to="/login" className="flex items-center px-4 py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50">Login</Link>
                         <Link to="/register" className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Register</Link>
                         <hr className="my-1" />
-                        <Link to="/register?role=vendor" className="flex items-center px-4 py-2.5 text-sm text-gold-600 hover:bg-gold-50">Sell on SareeBazaar</Link>
+                        {siteConfig.marketplace && <Link to="/register?role=vendor" className="flex items-center px-4 py-2.5 text-sm text-gold-600 hover:bg-gold-50">Sell on SareeBazaar</Link>}
                       </>
                     )}
                   </motion.div>

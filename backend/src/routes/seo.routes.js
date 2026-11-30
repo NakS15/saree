@@ -18,14 +18,15 @@ const STATIC_PAGES = ['/', '/products', '/about', '/contact', '/shipping', '/ret
 
 // GET /sitemap.xml
 router.get('/sitemap.xml', limit, async (req, res) => {
+  const marketplace = process.env.MARKETPLACE === 'true';
   const [products, categories, vendors] = await Promise.all([
     Product.find({ status: 'active' }).select('slug updatedAt').sort('-updatedAt').limit(45000).lean(),
     Category.find({ isActive: true }).select('slug updatedAt').lean(),
-    Vendor.find({ status: 'active' }).select('slug updatedAt').lean(),
+    marketplace ? Vendor.find({ status: 'active' }).select('slug updatedAt').lean() : [],
   ]);
   const url = (path, lastmod) => `<url><loc>${esc(site() + path)}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString()}</lastmod>` : ''}</url>`;
   const body = [
-    ...STATIC_PAGES.map((p) => url(p)),
+    ...STATIC_PAGES.filter((p) => marketplace || p !== '/seller-guidelines').map((p) => url(p)),
     ...categories.map((c) => url(`/category/${c.slug}`, c.updatedAt)),
     ...vendors.map((v) => url(`/vendor/${v.slug}`, v.updatedAt)),
     ...products.map((p) => url(`/products/${p.slug}`, p.updatedAt)),

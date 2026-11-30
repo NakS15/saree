@@ -14,6 +14,7 @@ Object.assign(process.env, {
   JWT_REFRESH_EXPIRE: '7d',
   COOKIE_EXPIRE_DAYS: '7',
   CLIENT_URL: 'http://localhost:3000',
+  MARKETPLACE: 'true', // most suites exercise the multi-seller flows; single-brand.test.js switches it off
   RATE_LIMIT_MAX: '100000',
   AUTH_RATE_LIMIT_MAX: '100000',
   SENSITIVE_RATE_LIMIT_MAX: '100000',

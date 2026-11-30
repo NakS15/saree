@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpIcon, ArrowDownIcon, CubeIcon, ShoppingBagIcon, UsersIcon, CurrencyRupeeIcon } from '@heroicons/react/24/outline';
 import { orderService } from '../../services';
 import { formatPrice, formatDate, orderStatusConfig } from '../../utils/helpers';
+import siteConfig from '../../config/siteConfig';
 
 function StatCard({ title, value, change, icon: Icon, color }) {
   const positive = change >= 0;
@@ -139,7 +140,7 @@ export default function VendorDashboardPage() {
           { label: 'View Orders', to: '/vendor/orders',       icon: '📦', color: 'bg-blue-50 text-blue-700 border-blue-200' },
           { label: 'Analytics',   to: '/vendor/analytics',    icon: '📊', color: 'bg-purple-50 text-purple-700 border-purple-200' },
           { label: 'Complete KYC',to: '/vendor/kyc',          icon: '📄', color: 'bg-gold-50 text-gold-700 border-gold-200' },
-        ].map((a) => (
+        ].filter((a) => siteConfig.marketplace || a.to !== '/vendor/kyc').map((a) => (
           <Link key={a.to} to={a.to} className={`border rounded-2xl p-5 text-center hover:shadow-md transition-all ${a.color}`}>
             <p className="text-3xl mb-2">{a.icon}</p>
             <p className="font-semibold text-sm">{a.label}</p>

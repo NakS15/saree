@@ -17,6 +17,7 @@ import { productService } from '../services';
 import useSEO, { SITE_URL } from '../utils/useSEO';
 import { track, gaItem } from '../utils/analytics';
 import { formatPrice, discountPercent } from '../utils/helpers';
+import siteConfig from '../config/siteConfig';
 
 export default function ProductDetailPage() {
   const { slug }    = useParams();
@@ -139,7 +140,7 @@ export default function ProductDetailPage() {
         {/* Details */}
         <div className="space-y-5">
           {/* Vendor */}
-          {product.vendor && (
+          {siteConfig.marketplace && product.vendor && (
             <Link to={`/vendor/${product.vendor.slug}`} className="text-sm text-primary-600 hover:text-primary-700 font-medium">
               {product.vendor.businessName} ↗
             </Link>
@@ -282,7 +283,7 @@ export default function ProductDetailPage() {
       {/* Tabs: Description / Seller / Care */}
       <div className="mt-14" id="reviews">
         <div className="flex border-b border-gray-200 gap-1 mb-8 overflow-x-auto scrollbar-hide">
-          {[['description','Description'],['seller','Seller Info'],['reviews',`Reviews (${product.numReviews})`]].map(([key, label]) => (
+          {[['description','Description'],['seller','Seller Info'],['reviews',`Reviews (${product.numReviews})`]].filter(([key]) => siteConfig.marketplace || key !== 'seller').map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)}
               className={`px-5 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${tab === key ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
               {label}

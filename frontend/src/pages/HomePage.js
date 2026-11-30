@@ -10,11 +10,16 @@ import ProductCard from '../components/product/ProductCard';
 import { ProductCardSkeleton } from '../components/ui/Skeletons';
 import { productService } from '../services';
 import RecommendedProducts from '../components/product/RecommendedProducts';
+import siteConfig from '../config/siteConfig';
+
+const single = !siteConfig.marketplace;
 
 const HERO_SLIDES = [
   { eyebrow: 'The Bridal Edit', title: 'Heirloom weaves,', accent: 'made to be inherited.', subtitle: 'Banarasi and Kanjivaram sarees from master weavers, made for the moments that matter most.', cta: 'Discover Bridal', link: '/category/bridal-sarees', glow: '#5b1a22' },
   { eyebrow: 'Handloom Heritage', title: 'The hand behind', accent: 'every thread.', subtitle: 'Distinguished handloom pieces, sourced directly from India\'s master weavers.', cta: 'Explore Handloom', link: '/category/handloom-sarees', glow: '#143c37' },
-  { eyebrow: 'Designer Ateliers', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces from independent designers, presented in considered collections.', cta: 'View Designer Sarees', link: '/category/designer-sarees', glow: '#232a4d' },
+  single
+    ? { eyebrow: 'The Latest Drop', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces, designed in our studio and released in small numbers.', cta: 'Shop the Drop', link: '/products?sort=-createdAt', glow: '#232a4d' }
+    : { eyebrow: 'Designer Ateliers', title: 'Contemporary', accent: 'couture drapes.', subtitle: 'Limited-edition pieces from independent designers, presented in considered collections.', cta: 'View Designer Sarees', link: '/category/designer-sarees', glow: '#232a4d' },
 ];
 
 const CATEGORY_CARDS = [
@@ -30,7 +35,7 @@ const TRUST = [
   { title: 'Complimentary Shipping', desc: 'On orders above ₹999' },
   { title: 'Considered Returns',     desc: '7-day return policy' },
   { title: 'Secure Checkout',        desc: 'Razorpay & UPI' },
-  { title: 'Curated Ateliers',       desc: 'KYC verified vendors' },
+  single ? { title: 'Limited Drops', desc: 'Small batches, rarely restocked' } : { title: 'Curated Ateliers', desc: 'KYC verified vendors' },
 ];
 
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.08 } } };
@@ -178,7 +183,9 @@ export default function HomePage() {
             Every piece carries the <span className="italic !text-gold-300">signature</span> of its maker.
           </h2>
           <p className="text-ivory/60 font-light text-base md:text-lg max-w-xl mx-auto mt-8 leading-relaxed">
-            We bring together master weavers and independent designers whose work is made slowly, in small numbers, and meant to last.
+            {single
+              ? 'Every piece is designed in our studio and made slowly with the weavers we work with, in small numbers, and meant to last.'
+              : 'We bring together master weavers and independent designers whose work is made slowly, in small numbers, and meant to last.'}
           </p>
           <Link to="/products" className="inline-block mt-12 border border-ivory/40 hover:border-ivory hover:bg-ivory hover:text-ink text-ivory transition-colors duration-300 text-xs font-medium uppercase tracking-[0.2em] px-9 py-4">
             Explore the Collection
@@ -204,7 +211,7 @@ export default function HomePage() {
       </section>
 
       {/* Vendor CTA */}
-      <section className="bg-ethnic-silk">
+      {!single && <section className="bg-ethnic-silk">
         <div className="page-container py-20 md:py-24 grid md:grid-cols-2 gap-10 md:gap-20 items-center">
           <div>
             <p className="eyebrow mb-5">For Designers &amp; Weavers</p>
@@ -220,7 +227,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

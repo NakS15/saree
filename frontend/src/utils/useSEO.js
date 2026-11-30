@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const DEFAULT_TITLE = 'SareeBazaar | Heritage Weaves & Couture';
-const DEFAULT_DESC = 'SareeBazaar is a curated marketplace for heritage weaves and designer sarees: Banarasi, Kanjivaram, handloom and contemporary couture drapes from verified weavers and independent designers.';
+const DEFAULT_DESC = 'Heritage weaves and designer sarees: Banarasi, Kanjivaram, handloom and contemporary couture drapes, released in limited collections.';
 export const SITE_URL = (process.env.REACT_APP_SITE_URL || window.location.origin).replace(/\/$/, '');
 
 const setTag = (selector, create, attr, value) => {

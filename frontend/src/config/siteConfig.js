@@ -1,6 +1,10 @@
 // Fill in the bracketed business details before launch; policy numbers below mirror what the backend enforces.
 const siteConfig = {
   brand: 'SareeBazaar',
+  // Off: a single designer's label (no seller sign-ups, seller names or storefronts). Set REACT_APP_MARKETPLACE=true
+  // here and MARKETPLACE=true on the backend to reopen the multi-seller marketplace.
+  marketplace: process.env.REACT_APP_MARKETPLACE === 'true',
+  designerName: '[Designer name]',
   legalName: '[Registered business name]',
   supportEmail: '[support@yourdomain.com]',
   supportPhone: '[+91 00000 00000]',

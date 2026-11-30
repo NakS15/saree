@@ -7,12 +7,13 @@ import {
   HomeIcon, BellIcon,
 } from '@heroicons/react/24/outline';
 import { logout } from '../../features/auth/authSlice';
+import siteConfig from '../../config/siteConfig';
 
 const NAV = [
   { to: '/vendor/dashboard',  label: 'Dashboard',  icon: ChartBarIcon },
   { to: '/vendor/products',   label: 'Products',   icon: CubeIcon },
   { to: '/vendor/orders',     label: 'Orders',     icon: ShoppingBagIcon },
-  { to: '/vendor/kyc',        label: 'KYC',        icon: DocumentTextIcon },
+  ...(siteConfig.marketplace ? [{ to: '/vendor/kyc', label: 'KYC', icon: DocumentTextIcon }] : []),
   { to: '/vendor/settings',   label: 'Settings',   icon: CogIcon },
 ];
 

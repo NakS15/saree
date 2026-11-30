@@ -9,6 +9,7 @@
     "seed": "node src/config/seeder.js",
     "seed:destroy": "node src/config/seeder.js --destroy",
     "create-admin": "node src/config/createAdmin.js",
+    "create-designer": "node src/config/createDesigner.js",
     "remove-demo": "node src/config/removeDemoData.js",
     "export-subscribers": "node src/config/exportSubscribers.js",
     "test": "jest --runInBand --forceExit"

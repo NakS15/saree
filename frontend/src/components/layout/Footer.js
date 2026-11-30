@@ -67,6 +67,7 @@ const footerLinks = {
     { label: 'Terms of Service', to: '/terms' },
   ],
 };
+if (!siteConfig.marketplace) delete footerLinks['Sell With Us'];
 
 export default function Footer() {
   return (
