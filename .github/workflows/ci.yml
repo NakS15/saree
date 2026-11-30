@@ -36,3 +36,67 @@ jobs:
         env:
           CI: 'true'
           REACT_APP_API_URL: https://example.com/api/v1
+
+  # Clicks through the shop in a real browser (Chrome) against a freshly seeded database:
+  # guest, shopper, mobile, designer, admin, two-factor sign-in and drops. Screenshots are kept when it fails.
+  browser-walkthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      MONGO_URI: mongodb://127.0.0.1:27017/sareebazaar_e2e
+      NODE_ENV: test
+      PORT: 5000
+      CLIENT_URL: http://localhost:3000
+      # Throwaway values for this job only; never used anywhere else
+      JWT_SECRET: ci_walkthrough_jwt_secret_0123456789abcdef
+      JWT_REFRESH_SECRET: ci_walkthrough_refresh_secret_0123456789ab
+      SESSION_SECRET: ci_walkthrough_session_secret_0123456789abc
+      JWT_EXPIRE: 15m
+      JWT_REFRESH_EXPIRE: 7d
+      COOKIE_EXPIRE_DAYS: 7
+      DISABLE_JOBS: 'true'
+      RATE_LIMIT_MAX: 100000
+      AUTH_RATE_LIMIT_MAX: 1000
+      SENSITIVE_RATE_LIMIT_MAX: 1000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      # Drives the Chrome that GitHub's runners already have, so no browser download
+      - run: npm install --no-save --legacy-peer-deps playwright-core@1
+      - name: Seed demo data
+        run: npm run seed --workspace backend
+      - name: Build site
+        run: npm run build --workspace frontend
+        env:
+          CI: 'true'
+          REACT_APP_API_URL: http://localhost:5000/api/v1
+      - name: Start API and site
+        run: |
+          node backend/src/server.js > api.log 2>&1 &
+          node e2e/serve.js frontend/build 3000 > web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf "http://localhost:5000/api/v1/products?limit=1" > /dev/null && curl -sf http://localhost:3000 > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat api.log; exit 1
+      - name: Walkthrough
+        run: node e2e/walkthrough.js
+        env:
+          BASE: http://localhost:3000
+      - name: Keep screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walkthrough-screenshots
+          path: |
+            e2e/shots
+            api.log
+          retention-days: 7

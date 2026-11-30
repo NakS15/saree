@@ -594,8 +594,10 @@ Work through these in order. Tick each box as you go. The code for items marked
   3. In Meta for Developers > your app > WhatsApp > API setup, note the **Phone number ID** and create a **permanent access token** (System user in Business settings).
   4. On the backend set `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` (template names can be changed with `WHATSAPP_TEMPLATE_ORDER_CONFIRMED`, `..._SHIPPED`, `..._DELIVERED`). On the frontend set `REACT_APP_WHATSAPP=true` and rebuild; the opt-in box then appears at checkout. Messages only go to customers who tick it. *(built)*
 - [ ] **Guest cart**: shoppers can add to cart without an account; it merges into their account when they sign in at checkout. *(built)*
-- [ ] GST invoices.
-- [ ] Vendor analytics page (the sidebar link is hidden; the screen is still a placeholder).
+- [ ] **GST invoices**: every order gets a tax invoice number (`INV/2026-27/00001`, consecutive per financial year, April to March). Customers download it from the order page, the designer from Seller > Orders; it opens as a printable page (Print / Save as PDF). Set `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS`, `BUSINESS_STATE` (e.g. `Maharashtra`) and `BUSINESS_GSTIN` on the backend; same-state deliveries show CGST + SGST, others IGST. **Ask your CA to check** the GST rate (`GST_RATE`, default 5), the HSN codes (silk 5007, cotton 5208, synthetics 5407, otherwise `DEFAULT_HSN`), and how discounts, points, gift wrap and shipping are taxed. Credit notes for returns are not built: issue them by hand for now. *(built)*
+- [ ] **Two-factor sign-in**: in Profile > Security, the admin and the designer should turn on two-factor sign-in with an authenticator app (Google/Microsoft Authenticator, 1Password) and keep the 8 recovery codes somewhere safe. To make it compulsory for admin tools set `REQUIRE_2FA_ROLES=admin` (or `admin,vendor`) on the backend, *after* turning it on for those accounts. Optionally set `TWO_FACTOR_KEY` (32+ random characters) so authenticator secrets are encrypted with their own key; changing it later switches off everyone's 2FA. *(built)*
+- [ ] **Error tracking (Sentry, free plan)**: create a project at sentry.io (platform: Node.js for the backend, React for the site; one project each or one shared), copy the DSN, set `SENTRY_DSN` on the backend and `REACT_APP_SENTRY_DSN` on the frontend (then *Clear build cache & deploy*). Server errors, crashes, failed background jobs and site crashes are reported, without cookies, passwords or form contents. In Sentry > Alerts, turn on email alerts for new issues. *(built)*
+- [ ] **Browser walkthrough in CI**: every push runs `e2e/walkthrough.js` in Chrome against a freshly seeded database (guest, shopper, mobile, designer, admin, two-factor, drops). If it fails, open the run in GitHub > Actions and download *walkthrough-screenshots*. *(built)*
 - [ ] Update react-router, i18next and zod when a safe upgrade window exists (advisories are low-exposure).
 
 ---
@@ -657,15 +659,35 @@ MONGO_URI='<your Atlas connection string>' npm run seed
 | `MARKETPLACE` | Leave unset for a single designer's label. `true` reopens seller sign-ups and product approval (frontend needs `REACT_APP_MARKETPLACE=true` too) |
 | `LOYALTY_ENABLED`, `LOYALTY_EARN_PERCENT`, `LOYALTY_MAX_REDEEM_PERCENT`, `REFERRAL_FRIEND_POINTS`, `REFERRAL_REFERRER_POINTS` | Optional loyalty settings (defaults on, 2, 20, 200, 200) |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Optional. Turn on WhatsApp order updates (see checklist) |
-| `DISABLE_JOBS` | Optional. `true` stops the reminder email job on this instance |
+| `DISABLE_JOBS` | Optional. `true` stops the reminder email and drop launch jobs on this instance |
+| `BRAND_NAME` | Optional. Shop name used in emails, SMS and feeds (default `SareeBazaar`). See "Rename the brand" |
+| `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS`, `BUSINESS_STATE`, `BUSINESS_GSTIN` | Printed on GST invoices. `BUSINESS_STATE` decides CGST+SGST vs IGST |
+| `GST_RATE`, `DEFAULT_HSN` | Optional, default `5` and `5407`. Check with your CA |
+| `REQUIRE_2FA_ROLES` | Optional, e.g. `admin` or `admin,vendor`: those accounts must turn on two-factor sign-in before using their dashboards |
+| `TWO_FACTOR_KEY` | Optional. Encrypts authenticator secrets (defaults to `JWT_SECRET`). Changing it switches off everyone's 2FA |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Optional. Error tracking |
 | `TURNSTILE_SECRET_KEY` | Optional. Enables the Cloudflare Turnstile bot check on login/register/forgot-password |
 
-**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`, `REACT_APP_GA_ID`, `REACT_APP_META_PIXEL_ID`, `REACT_APP_SITE_URL` (your own domain, for canonical links), `REACT_APP_WHATSAPP=true` (shows the WhatsApp opt-in at checkout). Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+**Frontend environment variables on Render:** `REACT_APP_API_URL=https://<backend>/api/v1` (must include `/api/v1`) `REACT_APP_RAZORPAY_KEY_ID` and optionally `REACT_APP_TURNSTILE_SITE_KEY`, `REACT_APP_GA_ID`, `REACT_APP_META_PIXEL_ID`, `REACT_APP_SITE_URL` (your own domain, for canonical links), `REACT_APP_WHATSAPP=true` (shows the WhatsApp opt-in at checkout), `REACT_APP_BRAND_NAME` (shop name on the site), `REACT_APP_SENTRY_DSN` (error tracking). Changing any of them needs **Manual Deploy → Clear build cache & deploy** because they are baked in at build time.
+
+**Rename the brand:** set `BRAND_NAME` on the backend and `REACT_APP_BRAND_NAME` on the frontend (the logo splits two-tone at the last capital letter, e.g. `MeeraWeaves` → MEERA·WEAVES). Also edit the name in `frontend/public/index.html` (title and share tags) and the business details in `frontend/src/config/siteConfig.js`, then clear build cache & deploy.
 
 **Run the automated tests** (needs a local MongoDB; uses the separate database `sareebazaar_test`, set `MONGO_URI_TEST` to change it). The same tests run on every push through GitHub Actions (`.github/workflows/ci.yml`):
 
 ```bash
 cd backend && npm test
+```
+
+**Run the browser walkthrough locally** (what CI runs; needs Google Chrome and a local MongoDB; uses a throwaway database `sareebazaar_e2e`):
+
+```bash
+npm install --no-save --legacy-peer-deps playwright-core@1
+MONGO_URI=mongodb://127.0.0.1:27017/sareebazaar_e2e npm run seed --workspace backend
+# terminal 1: API on 5001
+MONGO_URI=mongodb://127.0.0.1:27017/sareebazaar_e2e PORT=5001 NODE_ENV=test CLIENT_URL=http://localhost:3001 DISABLE_JOBS=true RATE_LIMIT_MAX=100000 AUTH_RATE_LIMIT_MAX=1000 SENSITIVE_RATE_LIMIT_MAX=1000 node backend/src/server.js
+# terminal 2: site on 3001, then the walkthrough (screenshots in e2e/shots)
+CI=true BUILD_PATH=/tmp/e2e-build REACT_APP_API_URL=http://localhost:5001/api/v1 npm run build --workspace frontend
+node e2e/serve.js /tmp/e2e-build 3001 & BASE=http://localhost:3001 node e2e/walkthrough.js
 ```
 
 **Export newsletter subscribers** to `subscribers.csv`:
@@ -702,7 +724,8 @@ Current state
 - The site currently runs as a single designer's label (her limited drops). Multi-seller marketplace code is kept but switched off: `MARKETPLACE` (backend) and `REACT_APP_MARKETPLACE` (frontend) must both be "true" to reopen seller sign-ups, seller names/storefronts, KYC and product approval.
 - Info pages are in frontend/src/pages/InfoPages.js; seller screens in frontend/src/pages/vendor; admin screens in frontend/src/pages/admin.
 - Already done (do not redo): security hardening (order ownership checks, field allow-lists, validated cart quantities, server-side prices/stock, Razorpay amount/user binding and replay protection, admin-approved returns, hashed and rate-limited OTPs, production secret checks, trust proxy, strict CORS), verified email or phone required before ordering, COD limits for first orders, email verification codes, seller/admin screens, info pages, SEO basics (favicon, meta, robots.txt), Node 20 pin, scripts create-admin / remove-demo / seed / export-subscribers; payment recovery (PendingPayment record plus signed Razorpay webhook creates the order if the browser never confirms, idempotent, auto-refund if stock ran out); order, shipping and seller emails (backend/src/utils/notify.js); private KYC documents (stored in the database, owner/admin only, magic-byte checked); privacy-trimmed public seller storefront; newsletter sign-up with signed unsubscribe links; optional Cloudflare Turnstile on auth forms; automated backend tests (Jest + supertest in backend/tests) and a GitHub Actions workflow; personalised "Picked for you" suggestions (backend/src/utils/recommendations.js); guest cart merged at sign-in; per-page SEO + product structured data (frontend/src/utils/useSEO.js), sitemap, Google Merchant feed and share-preview links (backend/src/routes/seo.routes.js); reminder emails job (backend/src/jobs/reminders.js) with signed opt-out; gift wrap per saree with note (backend/src/config/giftWrap.js); GA4 + Meta Pixel behind a cookie consent banner (frontend/src/utils/analytics.js); right-sized WebP/AVIF images (imgUrl in frontend/src/utils/helpers.js); typo-tolerant search with saree spelling variants (backend/src/utils/fuzzySearch.js); seller analytics page (vendor/AnalyticsPage.js, getVendorAnalytics); loyalty points and referrals (backend/src/utils/loyalty.js, PointsTransaction model, /rewards page); WhatsApp order updates via Meta Cloud API with checkout opt-in (backend/src/utils/sendWhatsApp.js); Drops with countdown, waitlist, early access and auto-launch (Drop/DropSignup models, backend/src/utils/drops.js, routes/drop.routes.js, pages /drops and /vendor/drops) and "Only N left"/"Sold out" labels.
-- Known gaps: vendor payouts are not built (only needed if the marketplace is switched on); GST invoices not built; drop launch emails only (no WhatsApp for drops yet); finishing services (fall & pico, blouse stitching) were deliberately left out, as fittings are better handled by customers' own tailors (gift wrap is offered); Cloudinary uploads untested with live keys; WhatsApp untested with a live account; phone OTP signup cannot create new accounts (a user needs an email); no admin 2FA; no frontend unit tests (a Playwright walkthrough was run manually, not committed).
+- Also done: shop name as one setting (BRAND_NAME / REACT_APP_BRAND_NAME, BrandMark component, backend/src/config/brand.js); GST tax invoices (backend/src/utils/invoice.js, Counter model for atomic order and invoice numbers, GET /orders/:id/invoice); two-factor sign-in with authenticator apps and recovery codes (backend/src/utils/totp.js, /auth/2fa/*, TwoFactorCard, optional REQUIRE_2FA_ROLES); Sentry error tracking (backend/src/config/errorTracking.js, frontend/src/utils/errorTracking.js, ErrorBoundary); browser walkthrough in CI (e2e/walkthrough.js, job browser-walkthrough in .github/workflows/ci.yml).
+- Known gaps: vendor payouts are not built (only needed if the marketplace is switched on); GST credit notes for returns are not built; drop launch emails only (no WhatsApp for drops yet); finishing services (fall & pico, blouse stitching) were deliberately left out, as fittings are better handled by customers' own tailors (gift wrap is offered); Cloudinary uploads untested with live keys; WhatsApp untested with a live account; Sentry untested with a live DSN; phone OTP signup cannot create new accounts (a user needs an email); no frontend unit tests (the browser walkthrough covers the main journeys).
 
 Rules
 - Never ask me to paste passwords, API keys or database connection strings into the chat. For anything needing a secret, give me a command that prompts me locally (for example `read -s`) and tell me to type it in my own terminal.
@@ -715,9 +738,9 @@ My request:
 ```
 
 **Example requests to add after the prompt**
-- "Build GST invoices for each order."
+- "Build GST credit notes for returns."
 - "Design and build vendor payouts using Razorpay Route."
-- "Set up Sentry and an uptime check, and tell me what to click."
+- "Set up an uptime check, and tell me what to click."
 - "Adjust the backend for Cloudflare in front of Render, and walk me through the DNS setup."
 - "Write automated tests for checkout, returns and the seller approval flow."
 - "Walk me through the next unchecked item in the Launch Checklist."
