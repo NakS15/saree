@@ -20,6 +20,10 @@ const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
 const loyalty = require('../utils/loyalty');
 
 const cartSubtotal = (items) => items.reduce((sum, i) => sum + lineTotal(i), 0);
+// The checkout box starts the way the customer left it last time
+const rememberWhatsAppChoice = (userId, choice) => (typeof choice === 'boolean'
+  ? User.updateOne({ _id: userId }, { 'preferences.whatsapp': choice })
+  : null);
 
 const razorpay = razorpayConfigured
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
@@ -137,8 +141,9 @@ exports.createRazorpayOrder = async (req, res, next) => {
     user: req.user.id,
     razorpayOrderId: rzpOrder.id,
     amount: rzpOrder.amount,
-    snapshot: { items, subtotal, shippingCharge, tax, discount, pointsUsed, pointsDiscount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject() },
+    snapshot: { items, subtotal, shippingCharge, tax, discount, pointsUsed, pointsDiscount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject(), whatsappOptIn: req.body.whatsappOptIn === true },
   });
+  await rememberWhatsAppChoice(req.user.id, req.body.whatsappOptIn);
 
   res.status(200).json({
     success: true,
@@ -214,6 +219,7 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
       discount:        s.discount,
       pointsUsed:      pointsOk ? s.pointsUsed || 0 : 0,
       pointsDiscount:  s.pointsDiscount || 0,
+      whatsappOptIn:   s.whatsappOptIn === true,
       totalAmount:     s.totalAmount,
       ...(pointsOk ? {} : { notes: `Points discount of ₹${s.pointsDiscount} given but points were no longer available` }),
       paymentMethod:   'razorpay',
@@ -274,6 +280,7 @@ exports.createCODOrder = async (req, res, next) => {
     subtotal,
     shippingCharge:  shippingCharge + COD_FEE, // COD fee
     tax,   discount, pointsUsed, pointsDiscount,
+    whatsappOptIn:   req.body.whatsappOptIn === true,
     totalAmount:     totalAmount + COD_FEE,
     paymentMethod:   'cod',
     paymentStatus:   'pending',
@@ -283,6 +290,7 @@ exports.createCODOrder = async (req, res, next) => {
 
   await Cart.findOneAndUpdate({ user: user._id }, { items: [], subtotal: 0, couponCode: null, couponDiscount: 0 });
   await loyalty.linkToOrder(spent.entry, order);
+  await rememberWhatsAppChoice(user._id, req.body.whatsappOptIn);
   if (couponDoc) { couponDoc.usedCount++; couponDoc.usedBy.push({ user: user._id }); await couponDoc.save(); }
 
   notifyCustomer(order, 'orderConfirmation');

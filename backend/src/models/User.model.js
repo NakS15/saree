@@ -34,6 +34,7 @@ const userSchema = new mongoose.Schema({
     smsAlerts: { type: Boolean, default: false },
     // Cart, wishlist and review reminder emails; customers can switch these off from any reminder
     reminders: { type: Boolean, default: true },
+    whatsapp: { type: Boolean, default: false }, // pre-ticks the WhatsApp updates box at checkout
     language: { type: String, default: 'en' },
   },
 

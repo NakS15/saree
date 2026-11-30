@@ -68,6 +68,7 @@ const orderSchema = new mongoose.Schema({
   notes:          String,
   returnReason:   String,
   reviewRequestedAt: Date,
+  whatsappOptIn:  { type: Boolean, default: false }, // customer agreed at checkout to order updates on WhatsApp
 }, { timestamps: true });
 
 // Auto-generate order number

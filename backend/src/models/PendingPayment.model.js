@@ -29,6 +29,7 @@ const pendingPaymentSchema = new mongoose.Schema({
     discount:       Number,
     pointsUsed:     Number,
     pointsDiscount: Number,
+    whatsappOptIn:  Boolean,
     totalAmount:    Number,
     couponId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon' },
     shippingAddress: mongoose.Schema.Types.Mixed,

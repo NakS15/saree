@@ -206,6 +206,7 @@ export function PrivacyPage() {
           'Shipping partners receive your name, address and phone number to deliver your order.',
           ...(c.marketplace ? ['Sellers receive the details of orders for their own products, so they can fulfil them.'] : []),
           'Email and SMS providers deliver our messages; cloud hosting and database providers store our data in secure facilities.',
+          'If you ask for order updates on WhatsApp at checkout, Meta (WhatsApp) receives your phone number and the order update messages.',
         ]} />
         <p>We do not sell your personal information.</p>
       </Section>

@@ -1,6 +1,7 @@
 const Vendor = require('../models/Vendor.model');
 const User = require('../models/User.model');
 const sendEmail = require('./sendEmail');
+const { sendWhatsAppUpdate } = require('./sendWhatsApp');
 const logger = require('../config/logger');
 
 // Notifications never break the request that triggers them.
@@ -19,6 +20,8 @@ exports.notifyVendorsOfOrder = (order) => safely('Vendor order notification', as
 
 exports.notifyCustomer = (order, template, extra = {}) => safely(`Customer ${template} email`, async () => {
   const user = await User.findById(order.user).select('name email');
+  // WhatsApp goes to the delivery phone, so it is sent even if the account has no email
+  sendWhatsAppUpdate(template, { order, user });
   if (!user?.email) return;
   await sendEmail({ to: user.email, template, data: { order, user, ...extra } });
 });

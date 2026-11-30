@@ -32,6 +32,9 @@ export default function CheckoutPage() {
   const [addingAddr,  setAddingAddr]  = useState(false);
   const [rewards,     setRewards]     = useState(null);
   const [usePoints,   setUsePoints]   = useState(false);
+  // Explicit opt-in (unticked unless they chose it last time), as WhatsApp requires
+  const whatsappEnabled = process.env.REACT_APP_WHATSAPP === 'true';
+  const [whatsappOptIn, setWhatsappOptIn] = useState(Boolean(user?.preferences?.whatsapp));
 
   useEffect(() => { userService.getRewards().then((r) => setRewards(r.data.data)).catch(() => {}); }, []);
   // Same cap the server applies: a share of the sarees' value after the coupon
@@ -86,7 +89,7 @@ export default function CheckoutPage() {
 
     try {
       if (payMethod === 'cod') {
-        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints });
+        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }) });
         trackPurchase(res.data.data);
         dispatch(resetCart());
         navigate(`/orders/${res.data.data._id}?success=true`);
@@ -98,7 +101,7 @@ export default function CheckoutPage() {
         if (!loaded) { toast.error('Payment gateway failed to load. Try again.'); return; }
 
         const { data: { data: orderData } } = await paymentService.createRazorpayOrder({
-          shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints,
+          shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }),
         });
 
         const options = {
@@ -312,6 +315,15 @@ export default function CheckoutPage() {
                 <span>
                   Use my points: <strong>{formatPrice(maxPointsOff)} off</strong>
                   <span className="block text-xs text-gray-500">You have {rewards.points} points. Up to {rewards.rules.maxRedeemPercent}% of your sarees can be paid with points.</span>
+                </span>
+              </label>
+            )}
+            {whatsappEnabled && (
+              <label className="flex items-start gap-2 border border-gray-200 p-3 cursor-pointer">
+                <input type="checkbox" className="mt-0.5" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} />
+                <span>
+                  Send me order updates on WhatsApp
+                  <span className="block text-xs text-gray-500">Confirmation, shipping and delivery messages to the phone number on your delivery address. No marketing.</span>
                 </span>
               </label>
             )}

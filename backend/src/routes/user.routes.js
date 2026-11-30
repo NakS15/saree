@@ -16,7 +16,7 @@ router.put('/profile', protect, async (req, res) => {
   const update  = Object.fromEntries(Object.entries(req.body).filter(([k]) => allowed.includes(k)));
   // Set individual preferences so changing one doesn't reset the others
   const prefs = req.body.preferences && typeof req.body.preferences === 'object' ? req.body.preferences : {};
-  for (const k of ['newsletter', 'smsAlerts', 'reminders']) if (typeof prefs[k] === 'boolean') update[`preferences.${k}`] = prefs[k];
+  for (const k of ['newsletter', 'smsAlerts', 'reminders', 'whatsapp']) if (typeof prefs[k] === 'boolean') update[`preferences.${k}`] = prefs[k];
   if (['en', 'hi'].includes(prefs.language)) update['preferences.language'] = prefs.language;
   // A new phone number has to be verified again
   if (update.phone !== undefined && update.phone !== req.user.phone) update.isPhoneVerified = false;
