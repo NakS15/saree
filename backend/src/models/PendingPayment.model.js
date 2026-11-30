@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const { addonSchemaFields } = require('../config/addons');
 
 const itemSchema = new mongoose.Schema({
   product:  { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
@@ -9,8 +8,6 @@ const itemSchema = new mongoose.Schema({
   price:    Number,
   quantity: Number,
   color:    String,
-  addons:     addonSchemaFields,
-  addonPrice: Number,
 }, { _id: false });
 
 // A Razorpay payment that has been started. Lets the webhook create the order if the customer's browser never reports back.

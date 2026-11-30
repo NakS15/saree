@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { closeCartDrawer } from '../../features/ui/uiSlice';
 import { removeFromCart, updateCartItem, selectCartItems, selectCartSubtotal } from '../../features/cart/cartSlice';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { formatPrice, unitPrice, describeAddons } from '../../utils/helpers';
+import { formatPrice } from '../../utils/helpers';
 
 export default function CartDrawer() {
   const dispatch  = useDispatch();
@@ -85,8 +85,7 @@ export default function CartDrawer() {
                             </h4>
                           </Link>
                           {item.color && <p className="text-xs text-gray-500 mt-1">Color: {item.color}</p>}
-                          {describeAddons(item.addons).map((t) => <p key={t} className="text-xs text-gray-500">+ {t}</p>)}
-                          <p className="text-primary-600 font-bold mt-1">{formatPrice(unitPrice(item))}</p>
+                          <p className="text-primary-600 font-bold mt-1">{formatPrice(item.price)}</p>
 
                           <div className="flex items-center justify-between mt-2">
                             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg">

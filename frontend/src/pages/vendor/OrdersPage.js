@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { orderService } from '../../services';
-import { formatDate, formatPrice, orderStatusConfig, unitPrice, describeAddons } from '../../utils/helpers';
+import { formatDate, formatPrice, orderStatusConfig } from '../../utils/helpers';
 
 const FILTERS = [['', 'All'], ['confirmed', 'To process'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['out_for_delivery', 'Out for delivery'], ['delivered', 'Delivered']];
 
@@ -64,7 +64,7 @@ export default function VendorOrdersPage() {
       ) : orders.map((o) => {
         const cfg = orderStatusConfig[o.status] || { label: o.status, color: 'bg-gray-100 text-gray-700' };
         const next = NEXT[o.status];
-        const mine = o.items.reduce((s, i) => s + unitPrice(i) * i.quantity, 0);
+        const mine = o.items.reduce((s, i) => s + i.price * i.quantity, 0);
         return (
           <div key={o._id} className="bg-white border border-gray-200 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -82,8 +82,7 @@ export default function VendorOrdersPage() {
                     <img src={it.image || it.product?.images?.[0]?.url} alt="" className="w-12 h-16 object-cover bg-ethnic-silk" />
                     <div className="flex-1">
                       <p className="font-medium">{it.name}</p>
-                      <p className="text-gray-500">{it.quantity} x {formatPrice(unitPrice(it))}{it.color ? ` / ${it.color}` : ''}</p>
-                      {describeAddons(it.addons).map((t) => <p key={t} className="text-primary-700 text-xs font-medium">Prepare: {t}</p>)}
+                      <p className="text-gray-500">{it.quantity} x {formatPrice(it.price)}{it.color ? ` / ${it.color}` : ''}</p>
                     </div>
                   </div>
                 ))}

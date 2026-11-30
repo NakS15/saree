@@ -17,7 +17,6 @@ import { productService } from '../services';
 import useSEO, { SITE_URL } from '../utils/useSEO';
 import { track, gaItem } from '../utils/analytics';
 import { formatPrice, discountPercent } from '../utils/helpers';
-import FinishingOptions, { addonPriceFor } from '../components/product/FinishingOptions';
 
 export default function ProductDetailPage() {
   const { slug }    = useParams();
@@ -33,8 +32,6 @@ export default function ProductDetailPage() {
   const [selColor,  setSelColor]  = useState('');
   const [tab,       setTab]       = useState('description');
   const [addingCart,setAddingCart]= useState(false);
-  const [addonCatalog, setAddonCatalog] = useState(null);
-  const [addons, setAddons] = useState({});
 
   const productImages = (product?.images || []).map((i) => i.url);
   useSEO(product ? {
@@ -80,8 +77,6 @@ export default function ProductDetailPage() {
         setProduct(res.data.data);
         setRelated(res.data.related || []);
         track('view_item', { currency: 'INR', value: res.data.data.price, items: [gaItem(res.data.data)] });
-        setAddonCatalog(res.data.addons || null);
-        setAddons({});
         dispatch(addRecentlyViewed(res.data.data));
         if (res.data.data.colors?.length) setSelColor(res.data.data.colors[0]);
       })
@@ -90,11 +85,9 @@ export default function ProductDetailPage() {
   }, [slug]);
 
   const handleAddToCart = async () => {
-    if (addons.blouseStitching && !addons.blouseSize) { toast.error('Please choose a blouse size'); return false; }
     setAddingCart(true);
     try {
-      const chosen = Object.keys(addons).length ? addons : undefined;
-      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor, product, addons: chosen, addonPrice: addonPriceFor(chosen, addonCatalog) })).unwrap();
+      await dispatch(addToCart({ productId: product._id, quantity: qty, color: selColor, product })).unwrap();
       dispatch(openCartDrawer());
       return true;
     } catch (err) { toast.error(err || 'Failed to add to cart'); return false; }
@@ -214,9 +207,6 @@ export default function ProductDetailPage() {
               </div>
             </div>
           )}
-
-          {/* Finishing add-ons */}
-          <FinishingOptions catalog={addonCatalog} product={product} value={addons} onChange={setAddons} />
 
           {/* Quantity */}
           <div className="flex items-center gap-4">

@@ -67,6 +67,6 @@ export function trackPageView(path) {
 export const gaItem = (p, quantity = 1) => ({
   item_id: String(p.product?._id || p.product || p._id),
   item_name: p.product?.name || p.name,
-  price: (p.price || 0) + (p.addonPrice || 0),
+  price: p.price || 0,
   quantity,
 });

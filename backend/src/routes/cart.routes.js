@@ -6,11 +6,10 @@ const Cart    = require('../models/Cart.model');
 const Product = require('../models/Product.model');
 const Coupon  = require('../models/Coupon.model');
 const ErrorResponse = require('../utils/errorResponse');
-const { priceAddons, addonKey, lineTotal } = require('../config/addons');
 
 const MAX_QTY = 10;
-const subtotalOf = (items) => items.reduce((s, i) => s + lineTotal(i), 0);
-// Stock is shared by every line of the same saree, whatever finishing was chosen
+const subtotalOf = (items) => items.reduce((s, i) => s + i.price * i.quantity, 0);
+// Stock is shared by every line of the same saree, whatever colour was chosen
 const qtyInCart = (cart, productId) => cart.items.filter((i) => i.product.toString() === String(productId)).reduce((s, i) => s + i.quantity, 0);
 
 // GET /cart
@@ -27,18 +26,16 @@ router.post('/add', protect, async (req, res, next) => {
 
   const product = await Product.findById(productId);
   if (!product || product.status !== 'active') return next(new ErrorResponse('Product not available', 400));
-  const { addons, addonPrice } = priceAddons(req.body.addons, product);
 
   let cart = await Cart.findOne({ user: req.user.id });
   if (!cart) cart = new Cart({ user: req.user.id, items: [] });
 
-  const key = addonKey(addons);
-  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color && addonKey(i.addons) === key);
+  const idx = cart.items.findIndex((i) => i.product.toString() === String(productId) && i.color === color);
   const newQty = (idx > -1 ? cart.items[idx].quantity : 0) + quantity;
   if (newQty > MAX_QTY || product.stock < qtyInCart(cart, productId) + quantity) return next(new ErrorResponse('Insufficient stock', 400));
 
   if (idx > -1) cart.items[idx].quantity = newQty;
-  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined, addons, addonPrice });
+  else cart.items.push({ product: productId, quantity, price: product.price, color: typeof color === 'string' ? color : undefined });
 
   cart.subtotal = subtotalOf(cart.items);
   await cart.save();
@@ -61,16 +58,13 @@ router.post('/merge', protect, async (req, res, next) => {
     if (!Number.isInteger(quantity) || quantity < 1 || !mongoose.isValidObjectId(it?.productId)) continue;
     const product = await Product.findById(it.productId);
     if (!product || product.status !== 'active' || product.stock < 1) { skipped.push(product?.name || 'An item'); continue; }
-    let priced;
-    try { priced = priceAddons(it.addons, product); } catch { priced = { addons: undefined, addonPrice: 0 }; }
 
-    const key = addonKey(priced.addons);
-    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color && addonKey(i.addons) === key);
+    const idx = cart.items.findIndex((i) => i.product.toString() === String(it.productId) && i.color === color);
     const room = Math.max(0, product.stock - qtyInCart(cart, it.productId));
     const allowed = Math.min(quantity, room, MAX_QTY - (idx > -1 ? cart.items[idx].quantity : 0));
     if (allowed < 1) continue;
     if (idx > -1) cart.items[idx].quantity += allowed;
-    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color, ...priced });
+    else cart.items.push({ product: product._id, quantity: allowed, price: product.price, color });
   }
 
   cart.subtotal = subtotalOf(cart.items);

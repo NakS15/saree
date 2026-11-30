@@ -19,15 +19,6 @@ const transporter = nodemailer.createTransport({
 // Names, product titles and reasons come from users and sellers, so they are escaped before going into HTML
 const esc = (s = '') => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
-// Finishing work the seller must do before shipping
-const addonText = (a) => {
-  if (!a) return '';
-  const parts = [];
-  if (a.fallPico) parts.push('fall &amp; pico');
-  if (a.blouseStitching) parts.push(`blouse stitching, size ${esc(a.blouseSize)}${a.blouseNotes ? ` (${esc(a.blouseNotes)})` : ''}`);
-  if (a.giftWrap) parts.push(`gift wrap${a.giftMessage ? `, message: "${esc(a.giftMessage)}"` : ''}`);
-  return parts.length ? `<br><small>Add: ${parts.join('; ')}</small>` : '';
-};
 const button = (href, label) => `<p style="text-align:center;margin:28px 0"><a href="${esc(href)}" style="background:#161311;color:#faf7f2;padding:13px 30px;text-decoration:none;letter-spacing:2px;font-size:13px">${label}</a></p>`;
 const footer = (unsubscribeUrl) => (unsubscribeUrl ? `<p style="color:#9a948b;font-size:11px;margin-top:28px">You get these reminders because you have a SareeBazaar account. <a href="${esc(unsubscribeUrl)}" style="color:#9a948b">Stop reminder emails</a>.</p>` : '');
 const productRow = (p) => `
@@ -105,7 +96,7 @@ const templates = {
     subject: `New order #${order.orderNumber} on SareeBazaar`,
     html: simple(`Hello ${esc(vendor.businessName)}`, `
       <p>You have a new order <strong>#${order.orderNumber}</strong>.</p>
-      <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}${addonText(i.addons)}</li>`).join('')}</ul>
+      <ul>${items.map((i) => `<li>${esc(i.name)} &times; ${i.quantity}</li>`).join('')}</ul>
       <p>Please sign in to your seller dashboard to process and ship it promptly.</p>`),
   }),
 
