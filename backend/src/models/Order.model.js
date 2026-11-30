@@ -71,6 +71,10 @@ const orderSchema = new mongoose.Schema({
   reviewRequestedAt: Date,
   whatsappOptIn:  { type: Boolean, default: false }, // customer agreed at checkout to order updates on WhatsApp
   invoiceNumber:  { type: String, unique: true, sparse: true },
+  // Campaign link tags or referring site that brought the shopper (see utils/attribution.js)
+  attribution: {
+    source: String, medium: String, campaign: String, content: String, term: String, referrer: String, landingPage: String,
+  },
 }, { timestamps: true });
 
 // Indian financial year (April to March) for a date, e.g. "2026-27"

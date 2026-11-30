@@ -33,6 +33,8 @@ const pendingPaymentSchema = new mongoose.Schema({
     totalAmount:    Number,
     couponId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon' },
     shippingAddress: mongoose.Schema.Types.Mixed,
+    attribution:    mongoose.Schema.Types.Mixed,
+    adMatch:        mongoose.Schema.Types.Mixed, // removed once the order is created
   },
 }, { timestamps: true });
 

@@ -8,8 +8,10 @@ import { store } from './store';
 import './i18n/index';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { initErrorTracking } from './utils/errorTracking';
+import { captureAttribution } from './utils/attribution';
 
 initErrorTracking();
+captureAttribution();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

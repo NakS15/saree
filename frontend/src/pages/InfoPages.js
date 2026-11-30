@@ -213,7 +213,8 @@ export function PrivacyPage() {
       </Section>
       <Section title="Cookies and local storage">
         <p>We use a secure cookie to keep you signed in and browser storage to hold your session and cart. These are essential for the site to work.</p>
-        <p>With your permission only, we also use analytics and advertising cookies (Google Analytics and Meta) to measure visits and purchases and to improve our ads. You can accept or refuse them when you first visit, and change your choice any time with “Cookie settings” at the bottom of every page.</p>
+        <p>With your permission only, we also use analytics and advertising cookies (Google Analytics, Google Ads and Meta) to measure visits and purchases and to improve our ads. If you allow them, we also tell Meta about your purchase directly from our server, with your email and phone scrambled (hashed) so they can only be matched, not read. You can accept or refuse them when you first visit, and change your choice any time with “Cookie settings” at the bottom of every page.</p>
+        <p>We note which website or campaign link brought you to us (for example an Instagram post) and save it with your order, so we know which promotions work.</p>
       </Section>
       <Section title="Your rights">
         <p>

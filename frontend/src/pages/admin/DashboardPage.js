@@ -37,7 +37,7 @@ export default function AdminDashboardPage() {
     </div>
   );
 
-  const { summary, revenueStats, orderStatusStats, newUserStats } = data || {};
+  const { summary, revenueStats, orderStatusStats, newUserStats, salesBySource } = data || {};
 
   return (
     <div className="space-y-6">
@@ -127,6 +127,28 @@ export default function AdminDashboardPage() {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Quick links */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <h2 className="font-semibold text-gray-800 mb-1">Sales by Source</h2>
+        <p className="text-xs text-gray-500 mb-4">Where this period's orders came from. Tag your links with utm_source, utm_medium and utm_campaign to see each promotion here.</p>
+        {salesBySource?.length ? (
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-gray-500 border-b"><th className="py-2">Source</th><th>Medium</th><th>Campaign</th><th className="text-right">Orders</th><th className="text-right">Revenue</th></tr></thead>
+            <tbody>
+              {salesBySource.map((r) => (
+                <tr key={`${r._id.source}|${r._id.medium}|${r._id.campaign}`} className="border-b border-gray-50">
+                  <td className="py-2 font-medium text-gray-800">{r._id.source}</td>
+                  <td className="text-gray-600">{r._id.medium || '—'}</td>
+                  <td className="text-gray-600">{r._id.campaign || '—'}</td>
+                  <td className="text-right">{r.orders}</td>
+                  <td className="text-right font-semibold">₹{Math.round(r.revenue).toLocaleString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="text-sm text-gray-500">No orders in this period yet.</p>}
       </div>
 
       {/* Quick links */}

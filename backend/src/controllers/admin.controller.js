@@ -11,7 +11,7 @@ exports.getAnalytics = async (req, res) => {
   const days  = parseInt(req.query.period) || 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [summary, revenueStats, orderStatusStats, newUserStats] = await Promise.all([
+  const [summary, revenueStats, orderStatusStats, newUserStats, salesBySource] = await Promise.all([
     // Platform summary
     Promise.all([
       User.countDocuments(),
@@ -50,9 +50,20 @@ exports.getAnalytics = async (req, res) => {
       { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]),
+
+    // Which campaigns and sites the period's orders came from ("direct" when nothing was recorded)
+    Order.aggregate([
+      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelled' } } },
+      { $group: {
+        _id: { source: { $ifNull: ['$attribution.source', 'direct'] }, medium: { $ifNull: ['$attribution.medium', ''] }, campaign: { $ifNull: ['$attribution.campaign', ''] } },
+        orders: { $sum: 1 }, revenue: { $sum: '$totalAmount' },
+      } },
+      { $sort: { revenue: -1 } },
+      { $limit: 20 },
+    ]),
   ]);
 
-  res.status(200).json({ success: true, data: { summary, revenueStats, orderStatusStats, newUserStats } });
+  res.status(200).json({ success: true, data: { summary, revenueStats, orderStatusStats, newUserStats, salesBySource } });
 };
 
 // ─── GET /admin/users ─────────────────────────────────────────────────────────

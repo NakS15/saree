@@ -10,6 +10,7 @@ import { selectCartItems, selectCartSubtotal, resetCart } from '../features/cart
 import { paymentService, userService } from '../services';
 import { formatPrice, loadRazorpay, unitPrice, imgUrl } from '../utils/helpers';
 import { track, gaItem } from '../utils/analytics';
+import { getAttribution, adMatchData } from '../utils/attribution';
 import api from '../services/api';
 import VerifyPrompt from '../components/auth/VerifyPrompt';
 
@@ -66,9 +67,10 @@ export default function CheckoutPage() {
   }, [cartLoaded, items, subtotal, checkoutTracked]);
 
   const trackPurchase = (order) => track('purchase', {
-    transaction_id: order.orderNumber, currency: 'INR', value: order.totalAmount,
+    transaction_id: order.orderNumber, currency: 'INR', value: order.totalAmount, event_id: `purchase_${order._id}`,
     shipping: order.shippingCharge, tax: order.tax, items: order.items.map((i) => gaItem(i, i.quantity)),
   });
+  const marketing = () => ({ attribution: getAttribution(), adMatch: adMatchData() });
 
   const shippingCharge = shipping === 'express' ? 199 : subtotal >= 999 ? 0 : 99;
   const tax = Math.round(subtotal * 0.05);
@@ -90,7 +92,7 @@ export default function CheckoutPage() {
 
     try {
       if (payMethod === 'cod') {
-        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }) });
+        const res = await paymentService.createCOD({ shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }), ...marketing() });
         trackPurchase(res.data.data);
         dispatch(resetCart());
         navigate(`/orders/${res.data.data._id}?success=true`);
@@ -102,7 +104,7 @@ export default function CheckoutPage() {
         if (!loaded) { toast.error('Payment gateway failed to load. Try again.'); return; }
 
         const { data: { data: orderData } } = await paymentService.createRazorpayOrder({
-          shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }),
+          shippingAddressId: selAddr, shippingOption: shipping, couponCode, usePoints, ...(whatsappEnabled && { whatsappOptIn }), ...marketing(),
         });
 
         const options = {

@@ -19,6 +19,8 @@ const logger        = require('../config/logger');
 const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
 const loyalty = require('../utils/loyalty');
 const { canShop } = require('../utils/drops');
+const { cleanAttribution, cleanAdMatch } = require('../utils/attribution');
+const metaCapi = require('../utils/metaCapi');
 
 const cartSubtotal = (items) => items.reduce((sum, i) => sum + lineTotal(i), 0);
 // The checkout box starts the way the customer left it last time
@@ -144,7 +146,8 @@ exports.createRazorpayOrder = async (req, res, next) => {
     user: req.user.id,
     razorpayOrderId: rzpOrder.id,
     amount: rzpOrder.amount,
-    snapshot: { items, subtotal, shippingCharge, tax, discount, pointsUsed, pointsDiscount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject(), whatsappOptIn: req.body.whatsappOptIn === true },
+    snapshot: { items, subtotal, shippingCharge, tax, discount, pointsUsed, pointsDiscount, totalAmount, couponId: couponDoc?._id, shippingAddress: address.toObject(), whatsappOptIn: req.body.whatsappOptIn === true,
+      attribution: cleanAttribution(req.body.attribution), adMatch: cleanAdMatch(req.body.adMatch, req) },
   });
   await rememberWhatsAppChoice(req.user.id, req.body.whatsappOptIn);
 
@@ -223,6 +226,7 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
       pointsUsed:      pointsOk ? s.pointsUsed || 0 : 0,
       pointsDiscount:  s.pointsDiscount || 0,
       whatsappOptIn:   s.whatsappOptIn === true,
+      attribution:     s.attribution,
       totalAmount:     s.totalAmount,
       ...(pointsOk ? {} : { notes: `Points discount of ₹${s.pointsDiscount} given but points were no longer available` }),
       paymentMethod:   'razorpay',
@@ -245,11 +249,14 @@ async function finalizeRazorpayPayment(razorpayOrderId, razorpayPaymentId) {
 
     claimed.status = 'completed';
     claimed.order  = order._id;
+    const adMatch = s.adMatch;
+    claimed.set('snapshot.adMatch', undefined);
     await claimed.save();
     await loyalty.linkToOrder(spent.entry, order);
 
     notifyCustomer(order, 'orderConfirmation');
     notifyVendorsOfOrder(order);
+    if (adMatch) User.findById(claimed.user).select('email phone name').then((u) => metaCapi.sendPurchase(order, u, adMatch)).catch(() => {});
     return order;
   } catch (err) {
     // Let the webhook (or a retry) try again unless the payment was deliberately failed
@@ -284,6 +291,7 @@ exports.createCODOrder = async (req, res, next) => {
     shippingCharge:  shippingCharge + COD_FEE, // COD fee
     tax,   discount, pointsUsed, pointsDiscount,
     whatsappOptIn:   req.body.whatsappOptIn === true,
+    attribution:     cleanAttribution(req.body.attribution),
     totalAmount:     totalAmount + COD_FEE,
     paymentMethod:   'cod',
     paymentStatus:   'pending',
@@ -298,6 +306,7 @@ exports.createCODOrder = async (req, res, next) => {
 
   notifyCustomer(order, 'orderConfirmation');
   notifyVendorsOfOrder(order);
+  metaCapi.sendPurchase(order, user, cleanAdMatch(req.body.adMatch, req));
 
   res.status(201).json({ success: true, data: order });
 };
