@@ -72,7 +72,8 @@ export default function CheckoutPage() {
   });
   const marketing = () => ({ attribution: getAttribution(), adMatch: adMatchData() });
 
-  const shippingCharge = shipping === 'express' ? 199 : subtotal >= 999 ? 0 : 99;
+  const standardCharge = subtotal >= siteConfig.freeShippingAbove ? 0 : siteConfig.standardShipping;
+  const shippingCharge = shipping === 'express' ? siteConfig.expressShipping : standardCharge;
   const tax = Math.round(subtotal * 0.05);
   const total = subtotal + shippingCharge + tax - couponDiscount - pointsOff;
 
@@ -226,7 +227,7 @@ export default function CheckoutPage() {
               <h2 className="font-serif text-xl font-bold mb-5">Delivery Options</h2>
               <div className="space-y-3 mb-6">
                 {[
-                  { id: 'standard', label: 'Standard Delivery', desc: '5-7 business days', price: subtotal >= 999 ? 0 : 99 },
+                  { id: 'standard', label: 'Standard Delivery', desc: '5-7 business days', price: standardCharge },
                   { id: 'express',  label: 'Express Delivery',  desc: '2-3 business days', price: 199 },
                 ].map((opt) => (
                   <label key={opt.id} className={`flex items-center justify-between p-4 border-2 rounded-xl cursor-pointer transition-all ${shipping === opt.id ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}>

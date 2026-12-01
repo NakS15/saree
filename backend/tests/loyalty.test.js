@@ -39,7 +39,7 @@ describe('loyalty points', () => {
     const second = await codOrder(token, buyer, { usePoints: true });
     expect(second.status).toBe(201);
     expect(second.body.data.pointsUsed).toBe(400); // 20% of 2000
-    expect(second.body.data.totalAmount).toBe(2000 + 100 + 49 - 400); // + 5% tax + COD fee
+    expect(second.body.data.totalAmount).toBe(2000 + 100 + 99 + 49 - 400); // + 5% tax + shipping + COD fee
     expect(await balance(buyer)).toBe(600);
     const spent = await PointsTransaction.findOne({ user: buyer._id, type: 'redeem' });
     expect(String(spent.order)).toBe(second.body.data._id);

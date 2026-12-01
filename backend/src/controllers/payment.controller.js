@@ -17,6 +17,7 @@ const sendEmail     = require('../utils/sendEmail');
 const { notifyVendorsOfOrder, notifyCustomer } = require('../utils/notify');
 const logger        = require('../config/logger');
 const { priceGiftWrap, lineTotal } = require('../config/giftWrap');
+const { shippingCharge: shippingChargeFor } = require('../config/shipping');
 const loyalty = require('../utils/loyalty');
 const { canShop } = require('../utils/drops');
 const { cleanAttribution, cleanAdMatch } = require('../utils/attribution');
@@ -88,7 +89,7 @@ const buildOrder = async (userId, { shippingAddressId, shippingOption, couponCod
   // Gift wrap is re-priced from the current price, like the sarees themselves
   const priced = live.map((i) => ({ item: i, gift: priceGiftWrap(i) }));
   const subtotal       = priced.reduce((s, { item, gift }) => s + (item.product.price + gift.giftWrapPrice) * item.quantity, 0);
-  const shippingCharge = shippingOption === 'express' ? 199 : (subtotal >= 999 ? 0 : 99);
+  const shippingCharge = shippingChargeFor(subtotal, shippingOption);
   const tax            = Math.round(subtotal * 0.05);
   let   discount       = 0;
   let   couponDoc      = null;

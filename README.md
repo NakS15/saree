@@ -395,7 +395,7 @@ In the steps below, `<backend>` means the backend address (later `https://api.yo
 1. merchants.google.com (business Google account) → **Get started** → business name, country **India**, website `https://www.yourdomain.com`.
 2. **Verify the website**: choose **Add an HTML tag** → copy the `<meta name="google-site-verification" …>` line → on GitHub edit `frontend/public/index.html`, paste it on a new line just after `<head>` → **Commit changes** → wait for the site to redeploy (~3 min) → **Verify** in Merchant Center.
 3. **Products → Add products → Add products from a file → Enter a link to your file** → `<backend>/feeds/google-merchant.xml` → fetch **daily** → Save.
-4. **Settings → Shipping and returns**: shipping to India, delivery 5–7 days, free above ₹999 otherwise ₹99 (match `siteConfig.js`); returns within 7 days.
+4. **Settings → Shipping and returns**: shipping to India, delivery 5–7 days, free from ₹4,999 otherwise ₹99 (match `siteConfig.js`); returns within 7 days.
 5. **Check:** after 1–3 days **Products** shows them as approved; fix any warnings it lists.
 
 ### Step 13 — Visitor statistics (Google Analytics 4) · free

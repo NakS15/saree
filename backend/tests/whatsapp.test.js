@@ -43,7 +43,7 @@ describe('WhatsApp order updates', () => {
     expect(url).toContain('/123456/messages');
     expect(opts.headers.Authorization).toBe('Bearer test-token');
     expect(body).toMatchObject({ to: '919999999999', type: 'template', template: { name: 'order_confirmed' } });
-    expect(body.template.components[0].parameters.map((p) => p.text)).toEqual(['Meera', res.body.data.orderNumber, '₹2,149']);
+    expect(body.template.components[0].parameters.map((p) => p.text)).toEqual(['Meera', res.body.data.orderNumber, '₹2,248']);
     expect((await User.findById(buyer._id)).preferences.whatsapp).toBe(true);
 
     await api().put(`/api/v1/orders/${res.body.data._id}/vendor-update`).set(auth(vendorToken)).send({ status: 'shipped' });

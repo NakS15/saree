@@ -11,6 +11,7 @@ import { ProductCardSkeleton } from '../components/ui/Skeletons';
 import { productService } from '../services';
 import RecommendedProducts from '../components/product/RecommendedProducts';
 import siteConfig from '../config/siteConfig';
+import { formatPrice } from '../utils/helpers';
 import { dropService } from '../services';
 import Countdown, { formatLaunch } from '../components/drops/Countdown';
 import NotifyForm from '../components/drops/NotifyForm';
@@ -35,7 +36,7 @@ const CATEGORY_CARDS = [
 ];
 
 const TRUST = [
-  { title: 'Complimentary Shipping', desc: 'On orders above ₹999' },
+  { title: 'Complimentary Shipping', desc: `On orders above ${formatPrice(siteConfig.freeShippingAbove)}` },
   { title: 'Considered Returns',     desc: '7-day return policy' },
   { title: 'Secure Checkout',        desc: 'Razorpay & UPI' },
   single ? { title: 'Limited Drops', desc: 'Small batches, rarely restocked' } : { title: 'Curated Ateliers', desc: 'KYC verified vendors' },

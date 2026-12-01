@@ -8,6 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { logout } from '../../features/auth/authSlice';
 import siteConfig from '../../config/siteConfig';
+import { formatPrice } from '../../utils/helpers';
 import BrandMark from '../ui/BrandMark';
 import { selectCartCount } from '../../features/cart/cartSlice';
 import { openCartDrawer, toggleMobileMenu, toggleSearchOverlay } from '../../features/ui/uiSlice';
@@ -37,7 +38,7 @@ export default function Navbar() {
   return (
     <>
     <div className="bg-ink text-ivory/80 text-center text-[10px] font-medium uppercase tracking-[0.3em] py-2.5">
-      Complimentary shipping on orders above ₹999
+      Complimentary shipping on orders above {formatPrice(siteConfig.freeShippingAbove)}
     </div>
     {/* Fixed height: a header that resizes on scroll changes the page height and makes short pages flicker */}
     <header className={`sticky top-0 z-50 bg-ivory/95 backdrop-blur transition-shadow duration-300 ${scrolled ? 'shadow-lg' : ''} border-b border-gray-200`}>

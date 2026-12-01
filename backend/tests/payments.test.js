@@ -51,12 +51,17 @@ const startPayment = async ({ price = 2000, stock = 10 } = {}) => {
 describe('starting a payment', () => {
   it('records what was priced so the order can be created later', async () => {
     const { orderId, amount, buyer } = await startPayment();
-    expect(amount).toBe(210000); // 2000 + 5% GST, free shipping
+    expect(amount).toBe(219900); // 2000 + 5% GST + 99 shipping (complimentary only from 4999)
     const pending = await PendingPayment.findOne({ razorpayOrderId: orderId });
     expect(pending.status).toBe('created');
     expect(String(pending.user)).toBe(String(buyer._id));
     expect(pending.snapshot.items).toHaveLength(1);
-    expect(pending.snapshot.totalAmount).toBe(2100);
+    expect(pending.snapshot.totalAmount).toBe(2199);
+  });
+
+  it('gives complimentary shipping from 4999', async () => {
+    const { amount } = await startPayment({ price: 4999 });
+    expect(amount).toBe((4999 + 250) * 100); // 5% GST rounded, no shipping
   });
 });
 
@@ -116,7 +121,7 @@ describe('browser confirmation', () => {
     const addressId = await addAddress(buyer);
     await api().post('/api/v1/cart/add').set(auth(token)).send({ productId: catalog.products[0]._id, quantity: 1 });
     const start = await api().post('/api/v1/payments/razorpay/create-order').set(auth(token)).send({ shippingAddressId: addressId, usePoints: true });
-    expect(start.body.data.amount).toBe((2000 + 100 - 300) * 100);
+    expect(start.body.data.amount).toBe((2000 + 100 + 99 - 300) * 100);
     expect((await User.findById(buyer._id)).points).toBe(300); // nothing taken before paying
 
     await webhook(captured(start.body.data.orderId, 'pay_pts', start.body.data.amount));

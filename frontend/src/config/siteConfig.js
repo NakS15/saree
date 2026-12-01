@@ -19,7 +19,7 @@ const siteConfig = {
 
   returnWindowDays: 7,
   deliveryEstimate: '5-7 business days',
-  freeShippingAbove: 999,
+  freeShippingAbove: 4999,
   standardShipping: 99,
   expressShipping: 199,
   codFee: 49,

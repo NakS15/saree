@@ -5,6 +5,7 @@ import { MinusIcon, PlusIcon, TrashIcon, TagIcon } from '@heroicons/react/24/out
 import { motion, AnimatePresence } from 'framer-motion';
 import { removeFromCart, updateCartItem, applyCoupon, selectCartItems, selectCartSubtotal } from '../features/cart/cartSlice';
 import { formatPrice, unitPrice, imgUrl } from '../utils/helpers';
+import siteConfig from '../config/siteConfig';
 import RecommendedProducts from '../components/product/RecommendedProducts';
 
 export default function CartPage() {
@@ -17,7 +18,7 @@ export default function CartPage() {
   const [coupon,  setCoupon]  = useState('');
   const [applying,setApplying]= useState(false);
 
-  const shipping = subtotal >= 999 ? 0 : 99;
+  const shipping = subtotal >= siteConfig.freeShippingAbove ? 0 : siteConfig.standardShipping;
   const tax      = Math.round(subtotal * 0.05);
   const total    = subtotal + shipping + tax - couponDiscount;
 
@@ -135,7 +136,7 @@ export default function CartPage() {
               )}
               {shipping > 0 && (
                 <p className="text-xs text-primary-600 bg-primary-50 px-3 py-2 rounded-lg">
-                  Add {formatPrice(999 - subtotal)} more for FREE shipping!
+                  Add {formatPrice(siteConfig.freeShippingAbove - subtotal)} more for complimentary shipping!
                 </p>
               )}
             </div>

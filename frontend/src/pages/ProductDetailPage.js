@@ -269,7 +269,7 @@ export default function ProductDetailPage() {
           {/* Shipping info */}
           <div className="border border-gray-200 rounded-xl divide-y divide-gray-100 overflow-hidden">
             {[
-              { icon: TruckIcon, title: 'Free Delivery', desc: 'Orders above ₹999. Estimated: 5-7 business days' },
+              { icon: TruckIcon, title: 'Complimentary Delivery', desc: `Orders above ${formatPrice(siteConfig.freeShippingAbove)}. Estimated: 5-7 business days` },
               { icon: ArrowPathIcon, title: '7-Day Returns', desc: 'Easy hassle-free returns. T&C apply' },
               { icon: ShieldCheckIcon, title: 'Authentic Products', desc: 'Verified seller. Quality guaranteed' },
             ].map(({ icon: Icon, title, desc }) => (
