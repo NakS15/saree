@@ -272,6 +272,12 @@ In the steps below, `<backend>` means the backend address (later `https://api.yo
 - **Why:** the free backend sleeps after 15 minutes without visitors. The first customer then waits ~1 minute, and drops, reminder emails and payment webhooks can be late or missed.
 - **Do:** dashboard.render.com → **sareebazaar-backend** → **Settings** → *Instance Type* → **Starter** → Save. Add a card under **Account → Billing** if asked.
 - **Plan choice:** **Starter** is enough for a single-designer shop. Move to *Standard* only if Render's **Metrics** tab shows memory near the limit. The frontend stays on the **free Static Site** plan (it never sleeps).
+- **Free alternative until you upgrade:** the GitHub workflow *Keep backend awake* (`.github/workflows/keep-alive.yml`) calls `<backend>/health` every 10 minutes so the backend doesn't fall asleep. It is on automatically; check it under GitHub → **Actions → Keep backend awake** (green ticks), or press **Run workflow** to wake the backend now. Good to know:
+  - GitHub sometimes runs scheduled jobs late at busy times, so the backend can still occasionally sleep for a few minutes.
+  - GitHub switches scheduled workflows off in a public repository after **60 days without any commit** and emails you; re-enable it in the same Actions screen.
+  - Render's free plan includes 750 running hours a month per workspace. One always-awake backend uses about 744, so don't run a second free web service alongside it.
+  - When the backend uses your own domain, set the new address under GitHub → **Settings → Secrets and variables → Actions → Variables → New variable** `KEEPALIVE_URL` = `https://api.yourdomain.com/health`.
+  - After upgrading to Starter, disable it: **Actions → Keep backend awake → ⋯ → Disable workflow**.
 
 ### Step 2 — Database backups (MongoDB Atlas) · from ~US$10/month
 
